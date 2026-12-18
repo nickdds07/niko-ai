@@ -1,0 +1,32 @@
+[
+  {
+    "phrase": "What's the recent news with NASA?",
+    "speed": 1,
+    "transcript": "What's the recent news with NASA?"
+  },
+  {
+    "phrase": "Can you tell me the latest news about NASA?",
+    "speed": 1.12,
+    "transcript": "Can you tell me the latest news about NASA?"
+  },
+  {
+    "phrase": "What's new at NASA?",
+    "speed": 0.9,
+    "transcript": "What's new at NASA?"
+  },
+  {
+    "phrase": "Any updates from N A S A?",
+    "speed": 1,
+    "transcript": "And he updates from N.A.S.A."
+  },
+  {
+    "phrase": "Hey Niko, what's been going on with NASA lately?",
+    "speed": 1,
+    "transcript": "Hey Niko, what's been going on with NASA lately?"
+  },
+  {
+    "phrase": "What's the latest, um, news on NASA?",
+    "speed": 1,
+    "transcript": "What's the latest UM News on NASA?"
+  }
+]

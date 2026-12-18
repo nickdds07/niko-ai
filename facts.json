@@ -1,0 +1,7 @@
+[
+  {
+    "questions": ["What model do you use?", "What AI model do you use?", "What model powers Niko?"],
+    "answer": "I use Qwen3 1.7B locally through Ollama.",
+    "source": "NIKO local configuration"
+  }
+]

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NIKO • Assistant</title>
+<style>
+html{background:#030b20;color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at center,#071934,#030713 58%,#02050c);color:#edfaff;font:16px 'Segoe UI',sans-serif;height:100dvh;min-height:460px;position:relative}
+header,footer{position:absolute;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between}
+header{top:5%;font-weight:600;letter-spacing:.28em;font-size:19px}
+small,footer{font:11px Consolas,monospace;letter-spacing:.16em;color:#91a9c6}
+small:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#60ffdb;box-shadow:0 0 12px #51ffd9;margin:0 10px 1px 0}
+canvas{position:absolute;width:100%;height:100%;pointer-events:none}
+main{position:absolute;top:42%;transform:translateY(-50%);text-align:center;width:100%}
+h1{font-size:clamp(22px,4vh,42px);font-weight:350;letter-spacing:.035em;margin:0}
+section{position:absolute;bottom:11%;width:100%;text-align:center}
+p{color:#afc4df;margin:0 auto 20px;padding:0 12px;font-size:15px}
+button{border:1px solid #63ecff77;color:#cbf9ff;background:#092237;border-radius:30px;padding:14px 26px;font:600 15px 'Segoe UI';cursor:pointer;box-shadow:0 0 32px #009dff22}
+button:hover{background:#103853}
+footer{bottom:4%;pointer-events:none}
+@media(max-height:600px){footer{display:none}section{bottom:4%}p{margin-bottom:9px}}
+section{bottom:7%;left:50%;transform:translateX(-50%);width:min(94%,680px)}
+form{display:flex;gap:8px;background:#071a33;border:1px solid #356082;border-radius:32px;padding:5px}
+input{background:transparent;border:0;color:white;min-width:0;flex:1;padding:0 16px;font-size:16px}
+p{max-height:12vh;overflow:auto;line-height:1.4;margin-bottom:12px;overflow-wrap:anywhere}
+button{padding:10px 18px}
+button:disabled{opacity:.55}
+@media(max-height:650px){section{bottom:2%}footer{display:none}}
+#talk{touch-action:none;user-select:none;display:flex;align-items:center;gap:7px}
+#talk[aria-pressed=true]{background:#14587a;box-shadow:0 0 18px #1ca8db55}
+#mute{background:transparent;box-shadow:none;font-size:13px;padding:7px 14px}
+#mute[aria-pressed=true]{color:#ffcd94;border-color:#ffcd94}
+header small{margin-left:auto;margin-right:20px}
+@media(max-width:540px){#talk{padding:10px}#talk span{display:none}input{padding:0 6px}header small{display:none}}
+nav{display:flex;position:absolute;left:50%;transform:translateX(-50%);border:1px solid #356082;background:#071a33;border-radius:30px;padding:3px}
+nav button,nav #talk{border:0;box-shadow:none;background:transparent;color:#a5bdd6;font-size:14px;padding:9px 16px;white-space:nowrap}
+nav button[aria-pressed=true],nav #talk[aria-pressed=true]{background:#145074;color:white}
+[hidden]{display:none!important}
+@media(max-width:720px){header small{display:none}header{left:3%;right:3%;font-size:14px}nav button,nav #talk,#mute{font-size:12px;padding:8px}}
+@media(max-width:860px){header small{display:none}}
+@media(max-width:540px){nav{top:40px}header{top:2%}}
+dialog{width:min(420px,92vw);color:#eafaff;background:#091d36;border:1px solid #2c6084;border-radius:24px;padding:26px;box-shadow:0 20px 80px #01071588}
+dialog::backdrop{background:#020b1bcc;backdrop-filter:blur(8px)}
+dialog h2{font-size:21px;font-weight:500;margin:0 0 18px}
+dialog div{color:#b0cbe2;line-height:1.5;margin-bottom:20px}
+dialog button{font-size:14px;margin:3px}
+
+#commands button:not(#closeList){display:block;width:100%;margin:6px 0;text-align:left;border-radius:12px}
+#actions{padding:7px 14px;font-size:13px;margin-right:8px}
+@media(max-width:1050px){header small{display:none}#actions{margin-left:auto}}
+@media(min-width:541px) and (max-width:850px){nav{top:42px}}
+#citation{display:block;font-size:13px;color:#9fdfff;margin:0 0 10px}#citation:not([href]){color:#a2b7ce}
+#web{font-size:13px;padding:7px 13px;margin-right:8px}
+#web[aria-pressed=true]{color:#031830;background:#88e5ff}
+#webPanel a,#sources{color:#8eeaff}
+#webPanel{max-height:85vh;overflow:auto}
+#webPanel label{display:flex;align-items:center;gap:8px}
+#automatic{flex:none;accent-color:#80ecff}
+#webPanel .hint{font-size:13px;margin-top:10px}
+#webPanel #results div{font-size:14px;margin:4px 0 14px}
+#sources{font-size:13px;padding:4px 12px;margin-bottom:10px}
+@media(max-width:1200px){header small{display:none}#web{margin-left:auto}#actions{margin-left:0}}
+@media(max-width:950px){nav{top:44px}}
+@media(max-width:470px){#web,#actions,#mute{font-size:11px;padding:6px;margin-right:3px}header{font-size:12px}}
+#hint{position:absolute;top:calc(100% + 10px);width:100%;font-size:13px;color:#9eb6d1}
+#hint strong{font-weight:500;color:#a6eaff}
+#enableWake{padding:0;border:0;background:none;box-shadow:none;font:inherit;color:#a6eaff}
+#enableWake:hover{text-decoration:underline}
+p:empty{display:none}
+@media(max-height:650px){section{bottom:36px}}
+@media(max-width:610px){footer{display:none}section{bottom:max(7%,40px)}}
+section p.revealing{display:block;overflow-anchor:none}
+section p.revealing::after{content:attr(data-rest);visibility:hidden}
+section p.finished{color:#c4dff2;text-shadow:0 0 7px rgba(80,216,255,.28),0 0 15px rgba(45,158,255,.15);transition:color .55s ease,text-shadow .55s ease}
+#memoryButton{font-size:13px;padding:7px 13px;vertical-align:middle}
+#memoryPanel{max-height:85dvh;overflow:auto;width:min(460px,94vw)}
+#memoryPanel .note{font-size:14px;margin:8px 0 16px}
+#memoryPanel h2{margin-bottom:8px}
+#memoryList div{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid #20405c;padding:12px 0;margin:0;color:#e0f6ff;font-size:15px;overflow-wrap:anywhere}
+#memoryList button{padding:6px 12px;font-size:13px;color:#ffc6bf;box-shadow:none;border-color:#89555d}
+#memoryDone{float:right}
+#memoryStatus{font-size:13px;color:#9fe8fa}
+@media(max-width:1200px){#memoryButton{font-size:12px;padding:6px 9px}}
+@media(max-width:470px){#memoryButton{font-size:11px;padding:6px}header{letter-spacing:.08em}}
+@media(max-width:350px){header{left:1%;right:1%}#web,#actions,#mute,#memoryButton{padding:5px 3px}}
+#scheduleButton{font-size:13px;padding:7px 13px;vertical-align:middle;margin-left:6px}
+#schedulePanel{width:min(510px,94vw);max-height:85dvh;overflow:auto}
+#schedulePanel .note{font-size:13px;margin-bottom:12px}
+#schedulePanel article{padding:12px 0;border-bottom:1px solid #24506c;overflow-wrap:anywhere}
+#schedulePanel article span{display:block;color:#ecfaff;font-size:16px}
+#schedulePanel article time{font-size:13px;color:#a0d3ef}
+#schedulePanel article button{float:right;padding:6px 10px;font-size:12px}
+#schedulePanel article.due{color:#ffdc9b}
+#schedulePanel form{border-radius:16px}
+#schedulePanel input{padding:0 7px;font-size:14px}
+#schedulePanel #scheduleStatus{margin:8px 0;color:#99eaff;font-size:14px}
+#dueAlert{position:fixed;top:16%;left:50%;transform:translateX(-50%);max-width:92%;background:#123958;color:#fff;border-color:#88eaff;z-index:2;overflow-wrap:anywhere}
+@media(max-width:1080px){nav{top:44px}}
+@media(max-width:600px){#scheduleButton,#memoryButton,#web,#actions,#mute{font-size:11px;padding:6px 5px;margin:0 2px}header{letter-spacing:0;left:2%;right:2%}}
+@media(max-width:425px){header>span{font-size:0}#memoryButton,#scheduleButton{font-size:11px}}
+@media(max-width:350px){#scheduleButton,#memoryButton,#web,#actions,#mute{padding:5px 3px;margin:0 1px}}
+#scheduleDone{float:right;padding:6px 14px;margin-top:0}
+#schedulePanel article{padding:9px 0;font-size:12px}
+#schedulePanel .note{margin-bottom:6px}
+#schedulePanel form:focus-within,section form:focus-within{border-color:#548eae}
+#schedulePanel input:focus,section input:focus{outline:none}
+#settingsButton{font-size:13px;padding:7px 13px;vertical-align:middle;margin-left:6px}
+#settingsPanel{width:min(396px,94vw);max-height:90dvh;overflow:auto;margin:auto 4vw auto auto;background:linear-gradient(155deg,#102c4a,#07172e);padding:24px}
+#settingsPanel::backdrop{background:#01091530;backdrop-filter:none}
+#settingsPanel h2{margin:0 0 6px;font-weight:600}
+#settingsPanel small{font:13px 'Segoe UI';letter-spacing:0;color:#adcbe2}
+#settingsPanel small:before{display:none}
+#settingsPanel fieldset{border:0;padding:0;min-width:0;margin:20px 0}
+#settingsPanel legend,#settingsPanel label{display:block;font-size:14px;font-weight:600;color:#d1ebff;margin:0 0 9px;padding:0}
+#settingsPanel div{margin:0;display:flex;align-items:center;gap:6px}
+#settingsPanel button{font-size:13px;padding:8px 10px;margin:0;box-shadow:none}
+#settingsPanel [data-group] button{flex:1;background:#071b31;border-color:#345575;color:#a5c1df}
+#settingsPanel [data-group] button[aria-pressed=true],#settingsDone{background:#9deaff;color:#061931;border-color:#9deaff}
+#settingsPanel #rate{padding:0;accent-color:#87eaff}
+#rateText{float:right;color:#94efff;font-weight:500}
+#settingsPanel #colors{justify-content:space-between}
+#settingsPanel #colors button{background:var(--swatch);border:4px solid #0d223a;height:33px;width:33px;outline:1px solid transparent}
+#settingsPanel #colors button[aria-pressed=true]{outline:2px solid white;box-shadow:0 0 14px var(--swatch)}
+#settingsPanel #settingsFoot{border-top:1px solid #29435e;margin-top:22px;padding-top:15px;justify-content:space-between}
+#settingsPanel #restore{background:none;color:#b5cde0;border:0;padding-left:0}
+#settingsPanel #settingsDone{padding:9px 23px}
+@media(max-width:1150px){nav{top:44px}}
+@media(max-width:900px){#settingsPanel{margin:auto}#settingsPanel::backdrop{background:#010915bb}}
+@media(max-width:600px){#settingsButton{font-size:11px;padding:6px 5px;margin:0 2px}header>span{font-size:0}}
+@media(max-width:410px){#settingsButton,#scheduleButton,#memoryButton,#web,#actions,#mute{font-size:11px;padding:6px 3px;margin:0 1px}header{left:1%;right:1%}}
+@media(max-width:360px){#settingsButton,#scheduleButton,#memoryButton,#web,#actions,#mute{font-size:10px;padding:6px 2px}}
+#settingsPanel #desktopInfo{display:block;border-top:1px solid #29435e;padding-top:12px;margin-top:14px}
+#voiceState,#desktopState{display:block;font-size:13px;color:#92e5ff;font-weight:600;margin-bottom:4px}
+#settingsPanel #settingsFoot{margin-top:12px}
+</style>
+<canvas aria-hidden="true"></canvas>
+<header><span>NIKO <button id="memoryButton">Memory</button><button id="scheduleButton">Schedule</button><button id="settingsButton">Settings</button></span> <small>QWEN3</small><button id="web" aria-pressed="false">Web</button><button id="actions">Actions</button><button id="mute" aria-pressed="false">Mute mic</button><nav aria-label="Conversation mode"><button id="textMode" aria-pressed="true">Text</button><button id="talk" aria-pressed="false">Talk freely</button></nav></header>
+<main><h1 aria-live="polite">Idle</h1></main>
+<section><p>Type a message or select Talk freely.</p><button id="sources" hidden>Sources</button><a id="citation" target="_blank" rel="noopener noreferrer" hidden></a><form><input aria-label="Message Niko" placeholder="Ask Niko anything…" maxlength="1000" required autocomplete="off"><button type="submit">Send</button></form><div id="hint" hidden><span id="suggestion">Say <strong>“Hey Niko”</strong> to talk hands-free.</span><button id="enableWake" hidden>Enable voice activation</button></div><button id="end" hidden>End conversation</button></section>
+<footer><span>QWEN3 · 1.7B</span><span>V 1.0.0</span></footer>
+<button id="dueAlert" hidden aria-live="assertive"></button>
+<dialog id="schedulePanel" aria-labelledby="scheduleTitle">
+<button id="scheduleDone">Done</button><h2 id="scheduleTitle">Schedule</h2>
+<form id="scheduleForm"><input aria-label="Schedule command" placeholder="Remind me to stretch in 20 minutes" maxlength="250" required autocomplete="off"><button>Add</button></form>
+<div id="scheduleStatus" role="status"></div>
+<div id="jobList"></div>
+<div class="note">Try “Set a 10 minute timer”, “Set an alarm for 7 AM every weekday” or “Open Spotify at 6 PM”. Use local time with AM or PM, or a 24-hour clock.</div>
+<div class="note">Keep the computer awake and the NIKO server running. Alerts use Windows sounds. Scheduled tasks can open Spotify, VS Code or Downloads, close Spotify or adjust volume by one step.</div>
+</dialog>
+<dialog id="memoryPanel" aria-labelledby="memoryTitle">
+<h2 id="memoryTitle">Saved memories</h2>
+<div class="note">Say or type “Remember that I prefer short answers.” Saved details stay in this browser profile until deleted or site data is cleared. Avoid saving secrets.</div>
+<div id="memoryList"></div>
+<div class="note">Deleting a memory also clears the current conversation so Niko won’t reuse it.</div>
+<span id="memoryStatus" role="status"></span><button id="memoryDone">Done</button>
+</dialog>
+<dialog id="webPanel" aria-labelledby="webTitle">
+<h2 id="webTitle">Internet search</h2>
+<div>Say or type “Search the web for…” to look something up. Only the query goes online. Chat history and microphone audio stay local.</div>
+<label><input id="automatic" type="checkbox"> Search factual questions automatically</label>
+<div class="hint">Weather, news requests and time-sensitive public questions use live sources automatically. A city is used once. Enable this option for other factual questions.</div>
+<div id="results"></div>
+<button id="webClose">Done</button></dialog>
+<dialog id="commands" aria-labelledby="commandsTitle">
+<h2 id="commandsTitle">Desktop actions</h2>
+<div id="actionHint">Choose a command, then press Send. Spoken and sent commands run immediately.</div>
+<button>What’s my current CPU usage?</button><button>Open Spotify</button><button>Close Spotify</button><button>Open Visual Studio Code</button><button>Open my Downloads folder</button><button>What is my volume?</button><button>Turn the volume down</button><button>Turn the volume up</button><button>Take a screenshot</button>
+<button id="closeList">Close</button></dialog>
+<script>if(location.protocol==="file:") location.replace("http://127.0.0.1:8765/")</script>
+<dialog id="settingsPanel" aria-labelledby="settingsTitle">
+<h2 id="settingsTitle">Personalize NIKO</h2>
+<small id="settingsNote" role="status">Changes save automatically on this device.</small>
+<fieldset><legend>Glow color</legend><div id="colors"></div></fieldset>
+<label for="rate">Voice speed <output id="rateText" for="rate"></output></label>
+<div><input id="rate" type="range" min="80" max="120" step="5" value="100"><button id="sampleVoice">Preview</button></div>
+<fieldset><legend>Enthusiasm</legend><div data-group="tone"><button>Calm</button><button>Upbeat</button><button>Energetic</button></div></fieldset>
+<fieldset><legend>Answer length</legend><div data-group="length"><button>Brief</button><button>Balanced</button><button>Detailed</button></div></fieldset>
+<small>Length applies to AI answers. Alerts and desktop confirmations stay concise.</small>
+<div id="desktopInfo"><strong id="desktopState">Desktop status</strong><strong id="voiceState"></strong><small>Right-click the tray ring and choose Background voice to listen for “Hey Niko” while this window is hidden or closed. Mute mic also turns off background voice.</small></div>
+<div id="settingsFoot"><button id="restore">Restore defaults</button><button id="settingsDone">Done</button></div>
+</dialog>
+<script src="settings.js"></script>
+<script src="memory.js"></script>
+<script src="orb.js"></script>
+<script src="schedule.js"></script>
+</html>

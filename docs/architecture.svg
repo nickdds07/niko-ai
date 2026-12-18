@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="650" viewBox="0 0 1080 650" role="img" aria-labelledby="label desc">
+<title id="label">NIKO desktop architecture</title>
+<desc id="desc">The desktop and background voice clients send requests to a local Python router. Local services handle speech, actions, chat and schedules. Web lookups can reach external providers.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#65d9f5"/></marker></defs>
+<rect width="1080" height="650" rx="18" fill="#061326"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+<text x="36" y="45" text-anchor="start" font-size="17" fill="#76def8" font-weight="600">NIKO   /   REQUEST FLOW</text>
+<text x="1044" y="45" text-anchor="end" font-size="16" fill="#98b5d4" font-weight="400">Windows   /   1.0</text>
+<rect x="25" y="70" width="1030" height="415" rx="15" fill="none" stroke="#355474" stroke-dasharray="5 5"/>
+<text x="48" y="96" text-anchor="start" font-size="14" fill="#7ad8f7" font-weight="600">ON DEVICE</text>
+<rect x="70" y="112" width="450" height="87" rx="13" fill="#0d2541" stroke="#315372" stroke-width="1.5"/>
+<text x="295.0" y="147" text-anchor="middle" font-size="22" fill="#f0f8ff" font-weight="600">Desktop window</text>
+<text x="295.0" y="175" text-anchor="middle" font-size="17" fill="#abc5df" font-weight="400">C#  /  WebView2  /  text or speech</text>
+<rect x="560" y="112" width="450" height="87" rx="13" fill="#0d2541" stroke="#315372" stroke-width="1.5"/>
+<text x="785.0" y="147" text-anchor="middle" font-size="22" fill="#f0f8ff" font-weight="600">Background voice</text>
+<text x="785.0" y="175" text-anchor="middle" font-size="17" fill="#abc5df" font-weight="400">Windows tray  /  optional wake listener</text>
+<path d="M295 199 V237" stroke="#65d9f5" fill="none" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M785 199 V237" stroke="#65d9f5" fill="none" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="210" y="239" width="660" height="87" rx="13" fill="#0c354e" stroke="#62d6ee" stroke-width="1.5"/>
+<text x="540.0" y="274" text-anchor="middle" font-size="22" fill="#f0f8ff" font-weight="600">Local Python service</text>
+<text x="540.0" y="302" text-anchor="middle" font-size="17" fill="#abc5df" font-weight="400">Whisper transcription and request routing  /  127.0.0.1</text>
+<rect x="55" y="374" width="229" height="87" rx="13" fill="#0d2541" stroke="#315372" stroke-width="1.5"/>
+<text x="169.5" y="409" text-anchor="middle" font-size="22" fill="#f0f8ff" font-weight="600">Conversation</text>
+<text x="169.5" y="437" text-anchor="middle" font-size="17" fill="#abc5df" font-weight="400">Ollama  /  Qwen3</text>
+<path d="M540 326 V349 H169 V372" stroke="#65d9f5" fill="none" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="302" y="374" width="229" height="87" rx="13" fill="#0d2541" stroke="#315372" stroke-width="1.5"/>
+<text x="416.5" y="409" text-anchor="middle" font-size="22" fill="#f0f8ff" font-weight="600">Scheduling</text>
+<text x="416.5" y="437" text-anchor="middle" font-size="17" fill="#abc5df" font-weight="400">SQLite  /  timers</text>
+<path d="M540 326 V349 H416 V372" stroke="#65d9f5" fill="none" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="549" y="374" width="229" height="87" rx="13" fill="#0d2541" stroke="#315372" stroke-width="1.5"/>
+<text x="663.5" y="409" text-anchor="middle" font-size="22" fill="#f0f8ff" font-weight="600">Desktop actions</text>
+<text x="663.5" y="437" text-anchor="middle" font-size="17" fill="#abc5df" font-weight="400">Fixed Windows commands</text>
+<path d="M540 326 V349 H663 V372" stroke="#65d9f5" fill="none" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="796" y="374" width="229" height="87" rx="13" fill="#0d2541" stroke="#315372" stroke-width="1.5"/>
+<text x="910.5" y="409" text-anchor="middle" font-size="22" fill="#f0f8ff" font-weight="600">Spoken output</text>
+<text x="910.5" y="437" text-anchor="middle" font-size="17" fill="#abc5df" font-weight="400">Kokoro  /  audio</text>
+<path d="M540 326 V349 H910 V372" stroke="#65d9f5" fill="none" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M870 282 H1035 V570 H990" stroke="#65d9f5" fill="none" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="44" y="530" text-anchor="start" font-size="15" fill="#88d4f5" font-weight="600">OPTIONAL NETWORK REQUESTS</text>
+<text x="44" y="567" text-anchor="start" font-size="24" fill="#eff8ff" font-weight="600">Current information</text>
+<text x="44" y="599" text-anchor="start" font-size="17" fill="#abc5df" font-weight="400">Only the lookup query leaves this route.</text>
+<rect x="485" y="526" width="503" height="87" rx="13" fill="#182743" stroke="#8e9fc8" stroke-width="1.5"/>
+<text x="736.5" y="561" text-anchor="middle" font-size="22" fill="#f0f8ff" font-weight="600">External sources</text>
+<text x="736.5" y="589" text-anchor="middle" font-size="17" fill="#abc5df" font-weight="400">News feeds  /  weather  /  web search</text>
+</g></svg>

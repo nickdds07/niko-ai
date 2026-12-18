@@ -1,0 +1,7 @@
+-r requirements-test.txt
+comtypes>=1.4,<2
+pycaw>=20240210
+onnxruntime>=1.20,<2
+phonemizer-fork>=3.3,<4
+espeakng-loader>=0.2,<1
+faster-whisper>=1.2,<2

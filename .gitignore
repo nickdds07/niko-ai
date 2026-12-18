@@ -1,0 +1,25 @@
+# Per-user state
+.niko-*
+*.sqlite*
+*.log
+.env*
+*.key
+*.pem
+# Private runtimes, models and distribution files
+.venv/
+.voice-tools/
+engine/
+.build/
+release/
+*.onnx
+*.bin
+*.exe
+*.dll
+*.zip
+# Local development
+__pycache__/
+*.py[cod]
+.vscode/
+.idea/
+.pytest_cache/
+Thumbs.db
