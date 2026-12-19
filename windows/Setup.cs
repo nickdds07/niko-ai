@@ -7,48 +7,95 @@ using System.Windows.Forms;
 using System.Drawing;
 using System.Security.Cryptography;
 using System.Reflection;
+using System.Linq;
+using System.Net.NetworkInformation;
 [assembly: AssemblyTitle("NIKO Setup")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 class Setup:Form{
     readonly string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","NIKO");
-    readonly string zip=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"NIKO-1.0.0-win-x64.zip");
+    readonly string zip=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"NIKO-1.1.0-win-x64.zip");
     const string Expected="HASH_VALUE";
     Label status=new Label();
     Button install=new Button();
+    ProgressBar bar=new ProgressBar();
     bool running=false;
+    bool update;
+    void Progress(int value,string text){
+        if(!IsHandleCreated)return;
+        BeginInvoke((Action)(()=>{bar.Value=value;status.Text=text;}));
+    }
+    void CheckClosed(){
+        if(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(p=>p.Port==8765) || Process.GetProcessesByName("NIKO").Length>0)
+            throw new IOException("Exit NIKO from the tray and close the desktop window, then retry.");
+    }
     Setup(){
-        Text="Install NIKO 1.0";
+        Text="Install NIKO 1.1";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        ClientSize=new Size(510,230);
+        ClientSize=new Size(548,290);
         BackColor=Color.FromArgb(7,25,52);
         ForeColor=Color.LightCyan;
         StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedDialog;
         MaximizeBox=false;
         Font=new Font("Segoe UI",11);
-        status.SetBounds(24,22,466,144);
-        status.Text="NIKO Desktop Assistant   /   1.0.0\r\n\r\nInstall for this Windows account and add a desktop shortcut. Keep at least 4 GB free.\r\n\r\n"+target;
-        install.Text="Install NIKO";
+        update=Directory.Exists(target);
+        var heading=new Label{Text="NIKO    /    Windows 1.1",ForeColor=Color.FromArgb(128,232,255),Font=new Font("Segoe UI",16,FontStyle.Bold)};
+        heading.SetBounds(24,20,500,42);
+        bar.SetBounds(26,188,492,8);
+        status.SetBounds(24,73,498,108);
+        status.Text=(update?"Upgrade from 1.0 and keep a backup of the existing app. Exit NIKO from the tray first.":"Install the desktop app, voice and local AI models. A desktop shortcut will be added.")+"\r\n\r\n"+target+"    /    4 GB required";
+        install.Text=update?"Upgrade NIKO":"Install NIKO";
         install.ForeColor=Color.MidnightBlue;
         install.BackColor=Color.LightCyan;
-        install.SetBounds(328,171,155,40);
+        install.SetBounds(364,220,155,40);
         install.Click+=Start;
-        Controls.AddRange(new Control[]{status,install});
+        Controls.AddRange(new Control[]{heading,status,bar,install});
         FormClosing+=(s,e)=>{e.Cancel=running;};
     }
     void Extract(){
-        if(Directory.Exists(target))throw new IOException("NIKO already has an installation folder. Nothing was overwritten.");
+        if(!File.Exists(zip))throw new IOException("Place NIKO-1.1.0-win-x64.zip beside this installer, then retry.");
+        if(new DriveInfo(Path.GetPathRoot(target)).AvailableFreeSpace<4000000000L)throw new IOException("Free 4 GB on the destination drive before continuing.");
+        if(update){
+            string exe=Path.Combine(target,"NIKO.exe");
+            if(!File.Exists(exe) || FileVersionInfo.GetVersionInfo(exe).FileVersion!="1.0.0.0" || (File.GetAttributes(target)&FileAttributes.ReparsePoint)!=0)
+                throw new IOException("Only a regular NIKO 1.0 installation can be upgraded. This folder was left untouched.");
+            CheckClosed();
+        }
+        Progress(4,"Verifying the offline package...");
         using(var stream=File.OpenRead(zip))
         using(var sha=SHA256.Create()){
             if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant()!=Expected)throw new IOException("Package verification failed. Place the original NIKO ZIP beside Setup.");
             stream.Position=0;
-            var temp=target+".staging-"+Guid.NewGuid().ToString("N");
+            var temp=Path.GetFullPath(target+".staging-"+Guid.NewGuid().ToString("N"));
             using(var archive=new ZipArchive(stream,ZipArchiveMode.Read)){
-                archive.ExtractToDirectory(temp);
+                long total=archive.Entries.Sum(e=>e.Length),done=0;
+                int last=0;
+                foreach(var item in archive.Entries){
+                    var file=Path.GetFullPath(Path.Combine(temp,item.FullName));
+                    if(!file.StartsWith(temp+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new IOException("Invalid package path");
+                    Directory.CreateDirectory(Path.GetDirectoryName(file));
+                    item.ExtractToFile(file);
+                    done+=item.Length;
+                    int pct=10+(int)(85*done/total);
+                    if(pct!=last)Progress(pct,"Installing the app and local models... "+pct+"%");
+                    last=pct;
+                }
             }
-            Directory.Move(temp,target);
+            if(!File.Exists(Path.Combine(temp,"NIKO.exe")))throw new IOException("Incomplete application package.");
+            if(update){
+                CheckClosed();
+                var backup=target+".backup-"+Guid.NewGuid().ToString("N");
+                foreach(var name in new[]{".niko-schedule.sqlite",".niko-schedule.sqlite-wal",".niko-schedule.sqlite-shm",".niko-wake.json"}){
+                    var f=Path.Combine(target,name);
+                    if(File.Exists(f))File.Copy(f,Path.Combine(temp,name));
+                }
+                Directory.Move(target,backup);
+                try{Directory.Move(temp,target);}
+                catch{Directory.Move(backup,target);throw;}
+            }else Directory.Move(temp,target);
         }
+        Progress(100,"Finishing setup...");
     }
     void Shortcut(){
         string desktop=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);

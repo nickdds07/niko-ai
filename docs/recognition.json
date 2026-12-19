@@ -1,0 +1,74 @@
+[
+  {
+    "expected": "Hey Niko, open Spotify.",
+    "heard": "Hey Niko, open Spotify.",
+    "exact": true,
+    "ms": 5541
+  },
+  {
+    "expected": "What's the latest news about NASA?",
+    "heard": "What's the latest news about NASA?",
+    "exact": true,
+    "ms": 796
+  },
+  {
+    "expected": "Who reported that?",
+    "heard": "Who reported that?",
+    "exact": true,
+    "ms": 657
+  },
+  {
+    "expected": "Remind me to rehearse my demo.",
+    "heard": "remind me to rehearse my demo.",
+    "exact": true,
+    "ms": 716
+  },
+  {
+    "expected": "In thirty minutes.",
+    "heard": "In 30 minutes.",
+    "exact": false,
+    "ms": 665
+  },
+  {
+    "expected": "Niko shut down.",
+    "heard": "Niko shut down.",
+    "exact": true,
+    "ms": 1357
+  },
+  {
+    "expected": "Hey Niko, what is my volume?",
+    "heard": "Hey Niko, what is my volume?",
+    "exact": true,
+    "ms": 670
+  },
+  {
+    "expected": "What about AMD?",
+    "heard": "What about AMD?",
+    "exact": true,
+    "ms": 651
+  },
+  {
+    "expected": "Set a timer for five minutes.",
+    "heard": "Set a timer for 5 minutes.",
+    "exact": false,
+    "ms": 706
+  },
+  {
+    "expected": "What's the weather today?",
+    "heard": "What's the weather today?",
+    "exact": true,
+    "ms": 734
+  },
+  {
+    "expected": "What can you do?",
+    "heard": "What can you do?",
+    "exact": true,
+    "ms": 651
+  },
+  {
+    "expected": "Thank you, Niko.",
+    "heard": "Thank you, Niko.",
+    "exact": true,
+    "ms": 664
+  }
+]

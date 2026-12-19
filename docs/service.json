@@ -1,0 +1,41 @@
+{
+  "questions": [
+    "What is a function in Python?",
+    "What is a database index?",
+    "What does RAM do?",
+    "What is a unit test?",
+    "What is an API?"
+  ],
+  "ollama_ms": [
+    1593,
+    571,
+    468,
+    518,
+    460
+  ],
+  "ollama_mean_ms": 722,
+  "confirmations": [
+    "I'm here. What's on your mind?",
+    "You're welcome!",
+    "When should I remind you?",
+    "Opening Spotify.",
+    "How long should I set the timer for?"
+  ],
+  "uncached_ms": [
+    886.1556,
+    510.8249,
+    763.7288,
+    663.7696,
+    1312.2151
+  ],
+  "precomputed_ms": [
+    0.0031,
+    0.0007,
+    0.0004,
+    0.0004,
+    0.0003
+  ],
+  "mean_worker_cpu_pct": 15.43,
+  "peak_worker_mib": 330.8,
+  "samples": 53
+}

@@ -132,13 +132,67 @@ section p.finished{color:#c4dff2;text-shadow:0 0 7px rgba(80,216,255,.28),0 0 15
 #settingsPanel #desktopInfo{display:block;border-top:1px solid #29435e;padding-top:12px;margin-top:14px}
 #voiceState,#desktopState{display:block;font-size:13px;color:#92e5ff;font-weight:600;margin-bottom:4px}
 #settingsPanel #settingsFoot{margin-top:12px}
+header{top:4%;left:4%;right:4%;z-index:5;letter-spacing:normal}
+.brand,.utilities{display:flex;align-items:center;gap:10px}
+.brand{letter-spacing:.24em;font:600 18px "Segoe UI";letter-spacing:.24em}
+.brand svg{filter:drop-shadow(0 0 8px #0099ff60)}
+header nav{top:auto;box-shadow:inset 0 0 12px #356f9920}
+#toolsToggle,#mute,#settingsButton{font:500 14px "Segoe UI";border:1px solid #91caed44;color:#cce3fa;background:#07193288;box-shadow:none;padding:9px 14px;margin:0}
+#toolsToggle:after{content:"";display:inline-block;width:6px;height:6px;border:solid #91c9ee;border-width:0 1px 1px 0;transform:rotate(45deg);margin:0 0 3px 10px}
+#settingsButton{display:grid;place-items:center;width:38px;height:38px;padding:0}
+#toolsList,body dialog{background:linear-gradient(150deg,#102d4bee,#091930f2);backdrop-filter:blur(22px);border:1px solid #90d7ff40;box-shadow:0 22px 58px #00082080}
+#toolsList{position:absolute;right:42px;top:52px;border-radius:18px;padding:7px;width:194px}
+#toolsList button{width:100%;margin:0;border:0;border-radius:11px;background:transparent;text-align:left;font-size:14px;font-weight:500;padding:11px 14px;box-shadow:none}
+#toolsList button:hover,#toolsList button:focus-visible,#toolsToggle[aria-expanded=true],#settingsButton:hover,#mute:hover{background:#23679360;color:white}
+#toolsList #web[aria-pressed=true]{color:#71f8d7}
+button{transition:background-color .18s,color .18s,box-shadow .18s}
+dialog[open],#toolsList:not([hidden]){animation:enter .19s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+#settingsPanel{background:linear-gradient(145deg,#132e4ddd,#06152bee);backdrop-filter:blur(24px);border-color:#9fdbff50}
+#settingsPanel fieldset{margin:16px 0}
+#settingsPanel legend,#settingsPanel label{letter-spacing:.02em}
+#settingsPanel #settingsDone,form button[type=submit]{background:#97eaff;color:#04192b;font-weight:650}
+#settingsPanel #settingsDone:hover,form button[type=submit]:hover{background:#c3f4ff}
+#metrics{width:min(435px,94vw)}
+#metrics .eyebrow{font:12px Consolas,monospace;letter-spacing:.14em;color:#7be2ff;margin:23px 0 10px}
+#metrics .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#metrics .stats>div{font-size:14px;border-radius:14px;border:1px solid #77caff30;background:#09182c88;padding:12px;margin:0}
+#metrics strong{display:block;color:#ebfaff;font-size:23px;font-weight:500}
+#timings{height:52px;display:flex;gap:5px;align-items:end;border-bottom:1px solid #507b9e}
+#timings i{flex:1;max-width:22px;background:linear-gradient(#7af5ff,#3174c4);border-radius:4px 4px 0 0}
+#metrics small{display:block;letter-spacing:0;font:13px/1.5 "Segoe UI";color:#a3bed6}
+#metrics small:before{display:none}
+#metricCount{font-size:14px;margin-bottom:10px}
+@media(max-width:760px){header nav{top:49px}header{top:2%}.utilities{gap:5px}#toolsToggle,#mute{font-size:12px;padding:8px 10px}.brand{font-size:14px;gap:6px}.brand svg{width:28px}#settingsButton{width:34px;height:34px}}
+@media(max-width:355px){.brand{font-size:0}}
+@media(prefers-reduced-motion:reduce){dialog[open],#toolsList:not([hidden]),button{animation:none;transition:none}}
 </style>
 <canvas aria-hidden="true"></canvas>
-<header><span>NIKO <button id="memoryButton">Memory</button><button id="scheduleButton">Schedule</button><button id="settingsButton">Settings</button></span> <small>QWEN3</small><button id="web" aria-pressed="false">Web</button><button id="actions">Actions</button><button id="mute" aria-pressed="false">Mute mic</button><nav aria-label="Conversation mode"><button id="textMode" aria-pressed="true">Text</button><button id="talk" aria-pressed="false">Talk freely</button></nav></header>
+<header>
+<div class="brand"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#57dfff" stroke-width="2.4"/><path d="M12 27V13L28 27V13" fill="none" stroke="#d5faff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>NIKO</div>
+<nav aria-label="Conversation mode"><button id="textMode" aria-pressed="true">Text</button><button id="talk" aria-pressed="false">Talk freely</button></nav>
+<div class="utilities">
+<button id="mute" aria-pressed="false">Mute mic</button>
+<button id="toolsToggle" aria-expanded="false" aria-controls="toolsList">Tools</button>
+<button id="settingsButton" aria-label="Settings" title="Settings"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button>
+<div id="toolsList" hidden>
+<button id="actions">Actions</button><button id="scheduleButton">Schedule</button>
+<button id="memoryButton">Memory</button><button id="web" aria-pressed="false">Web</button>
+<button id="metricsButton">Performance</button>
+</div></div></header>
 <main><h1 aria-live="polite">Idle</h1></main>
 <section><p>Type a message or select Talk freely.</p><button id="sources" hidden>Sources</button><a id="citation" target="_blank" rel="noopener noreferrer" hidden></a><form><input aria-label="Message Niko" placeholder="Ask Niko anything…" maxlength="1000" required autocomplete="off"><button type="submit">Send</button></form><div id="hint" hidden><span id="suggestion">Say <strong>“Hey Niko”</strong> to talk hands-free.</span><button id="enableWake" hidden>Enable voice activation</button></div><button id="end" hidden>End conversation</button></section>
-<footer><span>QWEN3 · 1.7B</span><span>V 1.0.0</span></footer>
+<footer><span>QWEN3 · 1.7B</span><span>V 1.1.0</span></footer>
 <button id="dueAlert" hidden aria-live="assertive"></button>
+<dialog id="metrics" aria-labelledby="metricsTitle">
+<button id="metricsClose" style="float:right">Done</button><h2 id="metricsTitle">Performance</h2>
+<div class="eyebrow">LOCAL SERVICE</div>
+<div class="stats"><div>CPU<strong id="cpuValue">...</strong></div><div>Memory<strong id="ramValue">...</strong></div></div>
+<div class="eyebrow">THIS SESSION</div>
+<div class="stats"><div>Last reply<strong id="lastMs">—</strong></div><div>Average<strong id="avgMs">—</strong></div></div>
+<div id="timings"></div><div id="metricCount"></div>
+<small>From Send or the last detected speech frame to playback start. Includes local and online replies. CPU and memory cover the Python service only.</small>
+</dialog>
 <dialog id="schedulePanel" aria-labelledby="scheduleTitle">
 <button id="scheduleDone">Done</button><h2 id="scheduleTitle">Schedule</h2>
 <form id="scheduleForm"><input aria-label="Schedule command" placeholder="Remind me to stretch in 20 minutes" maxlength="250" required autocomplete="off"><button>Add</button></form>
@@ -179,6 +233,7 @@ section p.finished{color:#c4dff2;text-shadow:0 0 7px rgba(80,216,255,.28),0 0 15
 <div id="desktopInfo"><strong id="desktopState">Desktop status</strong><strong id="voiceState"></strong><small>Right-click the tray ring and choose Background voice to listen for “Hey Niko” while this window is hidden or closed. Mute mic also turns off background voice.</small></div>
 <div id="settingsFoot"><button id="restore">Restore defaults</button><button id="settingsDone">Done</button></div>
 </dialog>
+<script src="studio.js"></script>
 <script src="settings.js"></script>
 <script src="memory.js"></script>
 <script src="orb.js"></script>

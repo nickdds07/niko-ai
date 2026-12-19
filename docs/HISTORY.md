@@ -44,3 +44,9 @@ The project journal records 35 milestones from December 16 through 18, 2026. Thi
 ## Remaining work
 
 Benchmark wake accuracy in noisy rooms and measure time to first audio across multiple computers. Validate a clean installation on another Windows PC before wider distribution.
+
+## 36 to 38 | From source release to voice demo
+
+36. Prepared a public source tree, architecture diagram and clean checkout tests. [Original typed demo](media/NIKO-demo.mp4)
+37. Published the repository and verified Windows CI and video access.
+38. Shipped the 1.1 interface, performance panel, cached confirmations and installer upgrade flow. Recorded a [voice session](media/NIKO-1.1.mp4) and documented [measurements](PERFORMANCE.md).

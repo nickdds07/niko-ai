@@ -16,7 +16,7 @@ def cp(src,dst):
             shutil.copy2(src,dst)
 
 def stage():
-    for name in 'niko.py schedule_local.py tray.py background_voice.py windows_mic.py conversation.py desktop.py knowledge.py websearch.py live_weather.py launch.py facts.json index.html orb.js schedule.js memory.js settings.js mic-buffer.js assets/niko.ico'.split():
+    for name in 'niko.py schedule_local.py tray.py background_voice.py windows_mic.py conversation.py desktop.py knowledge.py websearch.py live_weather.py launch.py facts.json index.html orb.js studio.js schedule.js memory.js settings.js mic-buffer.js assets/niko.ico'.split():
         cp(root/name,out/name)
     for f in ['Lib','DLLs','LICENSE.txt','python.exe','pythonw.exe','python3.dll','python312.dll','vcruntime140.dll','vcruntime140_1.dll']:
         cp(runtime/f,out/'runtime'/f)
@@ -44,7 +44,7 @@ def stage():
     print('Staged',out)
 
 def archive():
-    target=out.parent/'NIKO-1.0.0-win-x64.zip'
+    target=out.parent/'NIKO-1.1.0-win-x64.zip'
     with zipfile.ZipFile(target,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=2) as z:
         for f in out.rglob('*'):
             if not f.is_file() or '__pycache__' in f.parts: continue

@@ -158,6 +158,12 @@ def warm_voice():
     with lock:
         speak("Ready!")
     speech_start(bytes(64000))
+    # Share the same cache key as the default /voice endpoint.
+    for phrase in ("I'm here. What's on your mind?", "You're welcome!",
+                   "When should I remind you?", "Opening Spotify.", "How long should I set the timer for?"):
+        time.sleep(.15)
+        with lock:
+            timed_speech(phrase,100,"Upbeat")
 
 def warm_chat():
     try:
@@ -184,7 +190,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        files = {'/favicon.ico':'assets/niko.ico','/settings.js':'settings.js','/schedule.js':'schedule.js','/memory.js':'memory.js','/mic-buffer.js':'mic-buffer.js','/':'index.html','/index.html':'index.html','/orb.js':'orb.js'}
+        files = {'/studio.js':'studio.js','/favicon.ico':'assets/niko.ico','/settings.js':'settings.js','/schedule.js':'schedule.js','/memory.js':'memory.js','/mic-buffer.js':'mic-buffer.js','/':'index.html','/index.html':'index.html','/orb.js':'orb.js'}
         if self.headers.get('Host') != host or self.path not in files:
             return self.send_error(404)
         name = files[self.path]
@@ -215,6 +221,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_error(415)
             if not 0<n<=48000: return self.send_error(400)
             data = json.loads(self.rfile.read(n))
+            if self.path == '/performance':
+                import psutil
+                process=psutil.Process()
+                cpu=process.cpu_percent(interval=.25)/(os.cpu_count() or 1)
+                return self.send(json.dumps(dict(cpu=round(cpu,2),ram=round(process.memory_info().rss/1048576))).encode(),"application/json")
             if self.path == '/presence':
                 tab=data.get("tab")
                 if not isinstance(tab,str) or not re.fullmatch("[a-f0-9-]{36}",tab): return self.send_error(400)

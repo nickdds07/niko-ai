@@ -2,11 +2,15 @@
 
 NIKO turns spoken or typed requests into local conversations, reminders and Windows actions. A Python service keeps schedules running when the C# desktop window closes. Speech recognition, voice synthesis and chat can all run on the computer.
 
-[**Watch the 43-second demo**](docs/media/NIKO-demo.mp4)  /  [Architecture](docs/ARCHITECTURE.md)  /  [Development history](docs/HISTORY.md)  /  [Setup](docs/SETUP.md)
+[**Watch the 67-second demo**](docs/media/NIKO-1.1.mp4)  /  [Architecture](docs/ARCHITECTURE.md)  /  [Development history](docs/HISTORY.md)  /  [Setup](docs/SETUP.md)
 
-[![NIKO 1.0 demo cover. Select to open the MP4.](docs/media/cover.png)](docs/media/NIKO-demo.mp4)
+[![NIKO 1.1 demo cover. Select to open the MP4.](docs/media/cover-1.1.png)](docs/media/NIKO-1.1.mp4)
 
-The recording uses scripted text input and NIKO's generated voice. It shows a two-turn reminder, saved preferences and a live color change. Waiting time is trimmed. Download the MP4 if your viewer does not play it inline.
+Synthetic voice commands enter the microphone stream. NIKO opens Spotify, finds a NASA headline, names the source on request and schedules a reminder in a temporary database. The recording shortens processing waits. [See the original timings](docs/PERFORMANCE.md) or download the MP4 for playback.
+
+## What's new in 1.1
+
+The [updated desktop](docs/media/home-1.1.png) has a new ring icon and a [performance panel](docs/media/performance-1.1.png). NIKO prepares common spoken replies ahead of time. The Windows installer keeps a backup during upgrades.
 
 ## One request, two turns
 
@@ -46,6 +50,6 @@ For a working voice assistant, follow the [runtime setup](docs/SETUP.md). For th
 
 ## Project background
 
-Built as an AI-assisted portfolio project. The author defined the use cases, tested voice behavior and directed the interaction design. OpenAI Codex assisted with implementation, debugging, packaging and test automation. The [development history](docs/HISTORY.md) traces 35 recorded milestones through version 1.0.
+Built as an AI-assisted portfolio project. The author defined the use cases, tested voice behavior and directed the interaction design. OpenAI Codex assisted with implementation, debugging, packaging and test automation. The [development history](docs/HISTORY.md) traces 38 milestones through version 1.1.
 
 The application was tested on one Windows PC. The Windows workflow is included for repeatable source checks. A clean-machine installer test and code signing remain open work.

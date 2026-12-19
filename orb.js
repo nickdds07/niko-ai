@@ -111,7 +111,7 @@ function localRecall(question){
     return {answer:stamp ? sources[0].name+" published this on "+stamp+" local time."+caveat : "I couldn't verify the publication date.",sources,topic}
   }
   if(/^(?:what(?:'s| is) (?:the |your )?source|where did you (?:read|find|get|see) (?:that|it)(?: from)?|who reported (?:that|it))$/.test(q))
-    return {answer:"That headline came from "+sources[0].name+". "+headline,sources,topic}
+    return {answer:"That headline came from "+sources[0].name+".",sources,topic}
   if(/^(?:what (?:do|did) (?:the )?other sources say|(?:can you )?(?:compare|check) (?:the |your )?sources|is (?:that|it) confirmed|who else (?:reported|covered) (?:it|that))$/.test(q)){
     const second=sources[1]
     const answer=second ? "Another headline from "+second.name+" reads, "+second.excerpt.split(" \u00b7 ")[0]+". That alone doesn't confirm the first report." : "I only have one source for this story, so I can't confirm it independently."
@@ -174,7 +174,7 @@ async function synthesise(text){
     return {marks,clip:await audio.decodeAudioData(await response.arrayBuffer())}
   }catch(error){return {error}}
 }
-async function ask(question,session){
+async function ask(question,session,started=performance.now()){
   if(!question || (!session && button.disabled)) return
   actionsButton.disabled = !session
   button.disabled = input.disabled = true
@@ -227,7 +227,7 @@ async function ask(question,session){
     caption.textContent = ""
     caption.scrollTop = 0
     title.textContent = "Thinking"
-    await playAnswer(answer,session,turn)
+    await playAnswer(answer,session,turn,false,started)
     if(turn!==playbackId) return
     const monitor = session?.monitor
     if(monitor && !session.paused){
@@ -336,7 +336,7 @@ function revealWords(node,start,marks,words,full,offset,turn){
   }
   tick()
 }
-async function playAnswer(answer,session,turn,clarifying=false){
+async function playAnswer(answer,session,turn,clarifying=false,started=null){
     clearCaptionStyle()
     const parts = speechParts(answer)
     const full=parts.join(" ")
@@ -361,6 +361,7 @@ async function playAnswer(answer,session,turn,clarifying=false){
       }
       const start=audio.currentTime
       node.start(start)
+      if(!i && started!==null) recordTime(performance.now()-started)
       caption.classList.add("revealing")
       caption.dataset.rest=full.slice(caption.textContent.length)
       revealWords(node,start,marks,[...parts[i].matchAll(/\S+/g)],full,offset,turn)
@@ -552,6 +553,7 @@ function resumeListening(r){
   title.textContent = r.waiting ? "Ready" : "Listening"
 }
 async function finishTurn(r){
+  const started=performance.now()-r.quiet/16
   r.transcribing = true
   r.listening = false
   r.track.enabled = false
@@ -578,7 +580,7 @@ async function finishTurn(r){
       r.waiting = false
       updateMute()
       const question = text.slice(5).trim()
-      if(question){await ask(question.slice(0,1000),r);return}
+      if(question){await ask(question.slice(0,1000),r,started);return}
       caption.textContent = "Listening. Pause to send your message."
       resumeListening(r)
       return
@@ -587,7 +589,7 @@ async function finishTurn(r){
     if(/^end conversation[.!?]*$/i.test(text)){end.click();return}
     if(/^go to sleep[.!?]*$/i.test(text)){endTalk();return}
     if(!text){await clarify(r);return}
-    await ask(text.slice(0,1000),r)
+    await ask(text.slice(0,1000),r,started)
   }catch{
     if(recording===r){wakeEnabled=false;endTalk("Couldn’t transcribe. Choose Talk freely to retry.")}
   }
@@ -637,7 +639,7 @@ async function startTalk(waiting){
   }
 }
 function autoWake(){
-  if(!settingsPanel.open && !document.querySelector("#schedulePanel").open && !memoryPanel.open && !commands.open && wakeEnabled && !document.hidden && !muted && !recording && !input.disabled) startTalk(true)
+  if(!metricsPanel.open && !settingsPanel.open && !document.querySelector("#schedulePanel").open && !memoryPanel.open && !commands.open && wakeEnabled && !document.hidden && !muted && !recording && !input.disabled) startTalk(true)
 }
 function enableWake(value){
   wakeEnabled=value
