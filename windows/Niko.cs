@@ -11,8 +11,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("NIKO")]
 [assembly: AssemblyProduct("NIKO Desktop Assistant")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.1.1.0")]
 
 class NikoWindow : Form {
     static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;

@@ -17,7 +17,7 @@ if($LASTEXITCODE){throw "Application build failed"}
 
 & $py -B windows/package.py --zip
 if($LASTEXITCODE){throw "Archive failed"}
-$hash=(Get-Content release/NIKO-1.1.0-win-x64.sha256).Split(" ")[0]
+$hash=(Get-Content release/NIKO-1.1.1-win-x64.sha256).Split(" ")[0]
 (Get-Content windows/Setup.cs -Raw).Replace('HASH_VALUE',$hash) | Set-Content .build/Setup.cs
-& $compiler /nologo /target:winexe /optimize+ /platform:x64 /win32icon:assets\niko.ico /out:release\NIKO-Setup-1.1.exe /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll .build\Setup.cs
+& $compiler /nologo /target:winexe /optimize+ /platform:x64 /win32icon:assets\niko.ico /out:release\NIKO-Setup-1.1.1.exe /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll .build\Setup.cs
 if($LASTEXITCODE){throw "Setup build failed"}

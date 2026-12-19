@@ -4,7 +4,21 @@ const alarmBanner=document.querySelector("#dueAlert")
 const scheduleStatus=document.querySelector("#scheduleStatus")
 const scheduleForm=document.querySelector("#scheduleForm")
 let scheduleVersion=0, previousJobs="", lastUpdate=0
+const orbClock=document.querySelector("#orbClock")
+let upcoming=[]
 function updateCountdown(){
+  const now=Date.now()/1000
+  const next=upcoming.find(job=>job.due>now)
+  orbClock.hidden=!next
+  if(next){
+    const left=Math.ceil(next.due-now)
+    const pair=n=>String(n).padStart(2,"0")
+    const hours=Math.floor(left/3600)
+    const label=next.kind==="timer"?"Timer":next.label
+    const value=(hours>=24?Math.floor(hours/24)+"d ":"")+(hours?pair(hours%24)+":":"")+pair(Math.floor(left/60)%60)+":"+pair(left%60)
+    if(orbClock.firstElementChild.textContent!==label) orbClock.firstElementChild.textContent=label
+    orbClock.lastElementChild.textContent=value
+  }
   for(const node of agenda.querySelectorAll("[data-due]")){
     const seconds=Math.max(0,Math.ceil(+node.dataset.due-Date.now()/1000))
     node.textContent=Math.floor(seconds/3600)+":"+String(Math.floor(seconds/60)%60).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")+" left"
@@ -19,6 +33,7 @@ async function refreshSchedule(data={}){
     const key=JSON.stringify(jobs)
     if(previousJobs===key) return
     previousJobs=key
+    upcoming=jobs.filter(j=>!j.status && ["timer","reminder"].includes(j.kind)).sort((a,b)=>a.due-b.due)
     const due=jobs.filter(j=>j.status)
     alarmBanner.hidden=!due.length
     alarmBanner.textContent=due.length ? due[0].label+" \u00b7 "+due[0].status+" \u00b7 View schedule" : ""
@@ -80,7 +95,7 @@ scheduleForm.onsubmit=async e=>{
   finally{field.disabled=false;field.focus()}
 }
 setInterval(()=>{
-  if(planner.open) updateCountdown()
+  updateCountdown()
   if(!document.hidden && Date.now()-lastUpdate>=950) refreshSchedule()
 },1000)
 refreshSchedule()

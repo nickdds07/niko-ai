@@ -44,7 +44,7 @@ def stage():
     print('Staged',out)
 
 def archive():
-    target=out.parent/'NIKO-1.1.0-win-x64.zip'
+    target=out.parent/'NIKO-1.1.1-win-x64.zip'
     with zipfile.ZipFile(target,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=2) as z:
         for f in out.rglob('*'):
             if not f.is_file() or '__pycache__' in f.parts: continue

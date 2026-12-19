@@ -166,6 +166,10 @@ dialog[open],#toolsList:not([hidden]){animation:enter .19s ease-out}
 @media(max-width:760px){header nav{top:49px}header{top:2%}.utilities{gap:5px}#toolsToggle,#mute{font-size:12px;padding:8px 10px}.brand{font-size:14px;gap:6px}.brand svg{width:28px}#settingsButton{width:34px;height:34px}}
 @media(max-width:355px){.brand{font-size:0}}
 @media(prefers-reduced-motion:reduce){dialog[open],#toolsList:not([hidden]),button{animation:none;transition:none}}
+#orbClock{margin:clamp(5px,1.3vh,14px) auto 0;color:#cceaff;pointer-events:none}
+#orbClock span{display:block;margin:auto;max-width:min(34vw,24vh);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;letter-spacing:.09em;font:500 clamp(10px,1.5vh,13px) "Segoe UI",sans-serif;color:#a6c8df}
+#orbClock span:first-letter{text-transform:uppercase}
+#orbClock time{display:block;font:400 clamp(15px,min(5vw,2.8vh),24px)/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.055em}
 </style>
 <canvas aria-hidden="true"></canvas>
 <header>
@@ -180,9 +184,9 @@ dialog[open],#toolsList:not([hidden]){animation:enter .19s ease-out}
 <button id="memoryButton">Memory</button><button id="web" aria-pressed="false">Web</button>
 <button id="metricsButton">Performance</button>
 </div></div></header>
-<main><h1 aria-live="polite">Idle</h1></main>
+<main><h1 aria-live="polite">Idle</h1><div id="orbClock" hidden role="timer" aria-live="off"><span></span><time></time></div></main>
 <section><p>Type a message or select Talk freely.</p><button id="sources" hidden>Sources</button><a id="citation" target="_blank" rel="noopener noreferrer" hidden></a><form><input aria-label="Message Niko" placeholder="Ask Niko anything…" maxlength="1000" required autocomplete="off"><button type="submit">Send</button></form><div id="hint" hidden><span id="suggestion">Say <strong>“Hey Niko”</strong> to talk hands-free.</span><button id="enableWake" hidden>Enable voice activation</button></div><button id="end" hidden>End conversation</button></section>
-<footer><span>QWEN3 · 1.7B</span><span>V 1.1.0</span></footer>
+<footer><span>QWEN3 · 1.7B</span><span>V 1.1.1</span></footer>
 <button id="dueAlert" hidden aria-live="assertive"></button>
 <dialog id="metrics" aria-labelledby="metricsTitle">
 <button id="metricsClose" style="float:right">Done</button><h2 id="metricsTitle">Performance</h2>

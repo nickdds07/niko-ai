@@ -10,11 +10,11 @@ using System.Reflection;
 using System.Linq;
 using System.Net.NetworkInformation;
 [assembly: AssemblyTitle("NIKO Setup")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 
 class Setup:Form{
     readonly string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","NIKO");
-    readonly string zip=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"NIKO-1.1.0-win-x64.zip");
+    readonly string zip=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"NIKO-1.1.1-win-x64.zip");
     const string Expected="HASH_VALUE";
     Label status=new Label();
     Button install=new Button();
@@ -44,7 +44,7 @@ class Setup:Form{
         heading.SetBounds(24,20,500,42);
         bar.SetBounds(26,188,492,8);
         status.SetBounds(24,73,498,108);
-        status.Text=(update?"Upgrade from 1.0 and keep a backup of the existing app. Exit NIKO from the tray first.":"Install the desktop app, voice and local AI models. A desktop shortcut will be added.")+"\r\n\r\n"+target+"    /    4 GB required";
+        status.Text=(update?"Upgrade from 1.0 or 1.1 and keep a backup of the existing app. Exit NIKO from the tray first.":"Install the desktop app, voice and local AI models. A desktop shortcut will be added.")+"\r\n\r\n"+target+"    /    4 GB required";
         install.Text=update?"Upgrade NIKO":"Install NIKO";
         install.ForeColor=Color.MidnightBlue;
         install.BackColor=Color.LightCyan;
@@ -54,12 +54,12 @@ class Setup:Form{
         FormClosing+=(s,e)=>{e.Cancel=running;};
     }
     void Extract(){
-        if(!File.Exists(zip))throw new IOException("Place NIKO-1.1.0-win-x64.zip beside this installer, then retry.");
+        if(!File.Exists(zip))throw new IOException("Place NIKO-1.1.1-win-x64.zip beside this installer, then retry.");
         if(new DriveInfo(Path.GetPathRoot(target)).AvailableFreeSpace<4000000000L)throw new IOException("Free 4 GB on the destination drive before continuing.");
         if(update){
             string exe=Path.Combine(target,"NIKO.exe");
-            if(!File.Exists(exe) || FileVersionInfo.GetVersionInfo(exe).FileVersion!="1.0.0.0" || (File.GetAttributes(target)&FileAttributes.ReparsePoint)!=0)
-                throw new IOException("Only a regular NIKO 1.0 installation can be upgraded. This folder was left untouched.");
+            if(!File.Exists(exe) || !new[]{"1.0.0.0","1.1.0.0"}.Contains(FileVersionInfo.GetVersionInfo(exe).FileVersion) || (File.GetAttributes(target)&FileAttributes.ReparsePoint)!=0)
+                throw new IOException("Only a regular NIKO 1.0 or 1.1 installation can be upgraded. This folder was left untouched.");
             CheckClosed();
         }
         Progress(4,"Verifying the offline package...");

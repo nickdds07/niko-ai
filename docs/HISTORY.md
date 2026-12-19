@@ -50,3 +50,9 @@ Benchmark wake accuracy in noisy rooms and measure time to first audio across mu
 36. Prepared a public source tree, architecture diagram and clean checkout tests. [Original typed demo](media/NIKO-demo.mp4)
 37. Published the repository and verified Windows CI and video access.
 38. Shipped the 1.1 interface, performance panel, cached confirmations and installer upgrade flow. Recorded a [voice session](media/NIKO-1.1.mp4) and documented [measurements](PERFORMANCE.md).
+
+## 39 to 41 | A countdown inside the globe
+
+39. Added a countdown for the next timer or reminder. Tested priority, cancellation and reload with an isolated schedule. The [new demo](media/NIKO-1.1.1.mp4) shows live CPU usage, a local AI explanation, an online lookup and a workout reminder.
+40. Wrote a portfolio story about the original idea and lessons from testing conversational follow-ups.
+41. Prepared the 1.1.1 public source and demo. The [1.1 benchmarks](PERFORMANCE.md) remain separate from the [seven turns in this recording](session-1.1.1.json).
