@@ -15,18 +15,40 @@ sys.path.append(str(ai_root/"speech-libs"))
 recognizer = None
 recognition_lock = threading.Lock()
 
-def speech_start(pcm):
+# Digital microphone level, relative to full scale, not a room SPL reading.
+
+def speech_windows(pcm):
+    """Return detected speech spans and the number of loud 20 ms frames."""
     import numpy as np
     from faster_whisper.vad import get_speech_timestamps
-    samples = np.frombuffer(pcm, dtype='<f4')
-    if not np.isfinite(samples).all():
-        return -1
-    spans = get_speech_timestamps(samples, threshold=.55, min_silence_duration_ms=240,
-                                  speech_pad_ms=0, min_speech_duration_ms=150)
-    for span in reversed(spans):
-        if span["end"]-span["start"] > 16000:
-            return span["start"]
+    samples=np.frombuffer(pcm,dtype="<f4")
+    if len(samples)<2560 or not np.isfinite(samples).all():return []
+    floor_power=10**(listener.threshold/10)
+    def active(x):
+        frames=x[:len(x)//320*320].reshape(-1,320)
+        return int(np.count_nonzero(np.mean(frames**2,axis=1)>=floor_power))
+    if active(samples)<6:return []
+    spans=get_speech_timestamps(samples,threshold=.65,min_silence_duration_ms=240,
+                                speech_pad_ms=0,min_speech_duration_ms=150)
+    windows=[]
+    for span in spans:
+        start,end=span["start"],span["end"]
+        count=active(samples[start:end])
+        if count>=6:windows.append((start,end,count))
+    return windows
+
+def speech_start(pcm):
+    for start,end,loud in reversed(speech_windows(pcm)):
+        if end-start>16000 and loud>=16:return start
     return -1
+
+def listen(pcm,clarify=False):
+    windows=speech_windows(pcm)
+    if not windows:return ""
+    text=transcribe(pcm)
+    if not text and clarify and any(end-start>=8000 and loud>=12 for start,end,loud in windows):
+        return "command:unclear"
+    return text
 
 def transcribe(pcm):
     global recognizer
@@ -62,6 +84,14 @@ def plain_reply(text):
     result = re.sub(r' +([.,!?;:])', r'\1', result)
     return re.sub(' +', ' ', result).strip() or "I'll stick to words."
 
+def clean_goal(payload):
+    payload["answer"]=plain_reply(payload["answer"])
+    if "goal" in payload:
+        payload["goal"]["rows"]=[[plain_reply(x) for x in row] for row in payload["goal"]["rows"]]
+    for ref in payload.get("sources",[]):
+        for key in ("name","excerpt"):ref[key]=plain_reply(ref[key])
+    return payload
+
 def ollama(route, body=None):
     data = json.dumps(body).encode() if body else None
     req = urllib.request.Request(api+route, data, {'Content-Type':'application/json'})
@@ -90,7 +120,7 @@ def word_offsets(engine, line, phones, vocab):
     pos = np.cumsum([0]+[len(p) for p in isolated[:-1]])
     return [min(len(phones)-1,round(x)) for x in np.interp(pos,*zip(*anchors))]
 
-@lru_cache(maxsize=16)
+@lru_cache(maxsize=40)
 def timed_speech(text,rate=100,tone='Upbeat'):
     global voice
     import numpy as np, onnxruntime as ort, espeakng_loader as loader
@@ -150,6 +180,7 @@ def timed_speech(text,rate=100,tone='Upbeat'):
     return out.getvalue(),marks
 
 import schedule_local
+import proactive
 from background_voice import listener
 import conversation
 import desktop, knowledge, urllib.parse, websearch, live_weather
@@ -160,20 +191,23 @@ def warm_voice():
     speech_start(bytes(64000))
     # Share the same cache key as the default /voice endpoint.
     for phrase in ("I'm here. What's on your mind?", "You're welcome!",
-                   "When should I remind you?", "Opening Spotify.", "How long should I set the timer for?"):
+                   "When should I remind you?", "Opening Spotify.", "Opening your workout playlist in Spotify.", "Starting a timer for 45 minutes.", "Checking your reminders.", "How long should I set the timer for?",
+                   "Which subject are you studying?", "I'll check your reminders and plan a focus block.",
+                   "I'll sample CPU, memory and graphics usage.", "I'll check dated reports on world affairs, technology and science."):
         time.sleep(.15)
         with lock:
             timed_speech(phrase,100,"Upbeat")
 
+
 def warm_chat():
     try:
-        ollama("generate",dict(model=model,prompt="",stream=False,keep_alive="30m",options=dict(num_ctx=3072)))
+        ollama("generate",dict(model=model,prompt="",stream=False,keep_alive="30m",options=dict(num_gpu=0,num_ctx=3072)))
     except OSError:
         print("Chat warmup unavailable",flush=True)
 
 class Handler(BaseHTTPRequestHandler):
     def log_request(self,code="-",size="-"):
-        if getattr(self,"path",None) not in ("/schedule","/presence") or code!=200:
+        if getattr(self,"path",None) not in ("/schedule","/presence","/alerts") or code!=200:
             super().log_request(code,size)
 
     def send(self,data,kind,origin=None,link=None,marks=None,context=False):
@@ -190,7 +224,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        files = {'/studio.js':'studio.js','/favicon.ico':'assets/niko.ico','/settings.js':'settings.js','/schedule.js':'schedule.js','/memory.js':'memory.js','/mic-buffer.js':'mic-buffer.js','/':'index.html','/index.html':'index.html','/orb.js':'orb.js'}
+        files = {'/sessions.js':'sessions.js','/screen.js':'screen.js','/studio.js' :'studio.js','/favicon.ico':'assets/niko.ico','/settings.js':'settings.js','/schedule.js':'schedule.js','/memory.js':'memory.js','/mic-buffer.js':'mic-buffer.js','/':'index.html','/index.html':'index.html','/orb.js':'orb.js'}
         if self.headers.get('Host') != host or self.path not in files:
             return self.send_error(404)
         name = files[self.path]
@@ -209,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path in ('/listen', '/wake'):
                 if self.headers.get('Content-Type') != 'application/octet-stream' or not 0<n<=31*16000*4 or n%4:
                     return self.send_error(400)
-                transcript = transcribe(self.rfile.read(n))
+                transcript = listen(self.rfile.read(n),clarify=self.path=="/listen")
                 if re.fullmatch(r"(?:hey[\s,!.?-]+)?ni[ck]o[\s,!.?-]+shut[\s-]*down[.!?]*", transcript.strip(), re.I):
                     return self.send(b"command:end", "text/plain")
                 if self.path == "/wake":
@@ -219,13 +253,96 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(transcript.encode(),'text/plain; charset=utf-8')
             if self.headers.get('Content-Type') != 'application/json':
                 return self.send_error(415)
+            if self.path == '/vision-ready':
+                import screen_view
+                try:
+                    ollama("generate",dict(model=screen_view.MODEL,prompt="",stream=False,
+                        keep_alive="20m",options=dict(num_ctx=4096)))
+                except OSError: pass
+                return self.send(b"{}","application/json")
+            if self.path == '/vision-search':
+                if not 0<n<=8_010_000: return self.send_error(413)
+                import vision_search
+                try:
+                    payload=vision_search.lookup(json.loads(self.rfile.read(n)))
+                except (ValueError,TypeError,OSError):
+                    payload=dict(error="Use a short public topic without private details.")
+                return self.send(json.dumps(payload).encode(),"application/json")
+            if self.path == '/vision':
+                streaming=False
+                def push(value):
+                    self.wfile.write(json.dumps(value).encode()+bytes([10]))
+                    self.wfile.flush()
+                if not 0<n<=8_010_000: return self.send_error(413)
+                import screen_view
+                try:
+                    request=json.loads(self.rfile.read(n))
+                    if not isinstance(request,dict): raise ValueError("Invalid request.")
+                    streaming=request.get("stream") is True
+                    if streaming:
+                        self.send_response(200)
+                        self.send_header("Content-Type","application/x-ndjson")
+                        self.send_header("Cache-Control","no-store")
+                        self.send_header("Connection","close")
+                        self.end_headers()
+                        self.close_connection=True
+                    emit=(lambda text:push(dict(partial=plain_reply(text)))) if streaming else None
+                    match=None
+                    if request.get("identify") is True:
+                        import vision_search
+                        match=vision_search.local_match(request.get("image"))
+                    if match:
+                        label=plain_reply(match["title"])
+                        date=match["date"]
+                        payload=dict(answer=f"This photo closely matches NASA's {label} image, dated {date}. The image date may differ from the event date.",archive=match)
+                    else:
+                        payload=dict(answer=plain_reply(screen_view.analyze(request,emit)))
+                except ValueError as exc:
+                    payload=dict(error=str(exc)[:160])
+                except (OSError,RuntimeError):
+                    payload=dict(error="Local vision is unavailable. Check that Ollama has qwen3-vl:2b-instruct and try again.")
+                if streaming: return push(payload)
+                return self.send(json.dumps(payload).encode(),"application/json")
             if not 0<n<=48000: return self.send_error(400)
             data = json.loads(self.rfile.read(n))
+            if self.path == '/routines':
+                import routines
+                try:
+                    op=data.get("op","list")
+                    name=str(data.get("name",""))
+                    if op=="playlist":
+                        payload=dict(items=routines.configure_workout(str(data.get("link",""))))
+                    elif op in ("advance","cancel"):
+                        payload=routines.advance(str(data.get("ticket","")),op=="cancel")
+                        if "goal" in payload:payload=clean_goal(payload)
+                        if "result" in payload: payload["result"]=plain_reply(payload["result"])
+                    elif op=="run":
+                        steps=routines.saved().get(routines.name_of(name))
+                        if not steps: raise ValueError("That routine no longer exists.")
+                        commands=routines.plan(steps,study=routines.name_of(name)=="study")
+                        payload=routines.launch(commands,routines.name_of(name),data.get("narrate") is True)
+                        if isinstance(payload,str):payload=dict(answer=plain_reply(payload))
+                    else:
+                        payload=dict(items=routines.manage(op,name,plain_reply(str(data.get("steps","")))))
+                except ValueError as error:
+                    payload=dict(error=str(error))
+                return self.send(json.dumps(payload).encode(),"application/json")
+            if self.path == '/alerts':
+                return self.send(json.dumps(proactive.state(data)).encode(),"application/json")
+            if self.path == '/system-health':
+                import system_health
+                return self.send(json.dumps(system_health.snapshot()).encode(),"application/json")
             if self.path == '/performance':
                 import psutil
                 process=psutil.Process()
                 cpu=process.cpu_percent(interval=.25)/(os.cpu_count() or 1)
                 return self.send(json.dumps(dict(cpu=round(cpu,2),ram=round(process.memory_info().rss/1048576))).encode(),"application/json")
+            if self.path == "/sensitivity":
+                if "threshold" in data:
+                    try:listener.set_threshold(data["threshold"])
+                    except ValueError:return self.send_error(400)
+                    except OSError:return self.send_error(500)
+                return self.send(json.dumps(dict(threshold=listener.threshold)).encode(),"application/json")
             if self.path == '/presence':
                 tab=data.get("tab")
                 if not isinstance(tab,str) or not re.fullmatch("[a-f0-9-]{36}",tab): return self.send_error(400)
@@ -268,9 +385,33 @@ class Handler(BaseHTTPRequestHandler):
             if messages[-1]["role"] != "user":
                 return self.send_error(400)
             question=conversation.phrasing(plain_reply(question))
+            import routines
+            import agentic
+            goal=agentic.start(question,data.get("context"))
+            if goal is not None:
+                return self.send(json.dumps(clean_goal(goal)).encode(),"application/json")
+            notice=proactive.command(question)
+            if notice is not None:
+                return self.send(json.dumps(dict(answer=plain_reply(notice),scheduled=True)).encode(),"application/json")
+            routine_reply=routines.respond(question,data.get("narrate") is True)
+            if isinstance(routine_reply,dict):
+                return self.send(json.dumps(routine_reply).encode(),"application/json")
+            if routine_reply is not None:
+                return self.send(json.dumps(dict(answer=plain_reply(routine_reply),scheduled=True)).encode(),"application/json")
             pending_item,answer=conversation.clarify(question,data.get("pendingItem"))
             if answer:
                 return self.send(json.dumps(dict(answer=answer,scheduled=True,pendingItem=pending_item)).encode(),"application/json")
+            import system_health
+            import context_engine
+            prior=data.get("context")
+            detail=context_engine.diagnostic(question,prior)
+            if detail:
+                return self.send(json.dumps(dict(answer=plain_reply(detail),context={"metric":prior["metric"]},diagnostic=True)).encode(),"application/json")
+            metric=system_health.intent(question)
+            if metric:
+                answer=system_health.reply(metric,system_health.measure(metric))
+                return self.send(json.dumps(dict(answer=plain_reply(answer),diagnostic=True,context={"metric":metric},
+                    dashboard=metric in ("slow","panel"))).encode(),"application/json")
             quick=conversation.quick_reply(question)
             if quick:
                 return self.send(quick.encode(),"text/plain; charset=utf-8")
@@ -291,6 +432,13 @@ class Handler(BaseHTTPRequestHandler):
                     "Do not imply the headline confirms an impact or invent details. If evidence is insufficient, say so.")
             explicit = websearch.query_for(question,False)
             news = websearch.news_intent(explicit or question)
+            lookup=context_engine.football(explicit or question,prior) if not news else None
+            if lookup:
+                team,kind=lookup
+                text,links=context_engine.sports_answer(team,kind)
+                refs=[dict(name=name,url=url,excerpt=plain_reply(excerpt)) for name,url,excerpt in links]
+                return self.send(json.dumps(dict(answer=plain_reply(text),sources=refs,
+                    context=dict(team=team,kind=kind),checked=time.strftime("%b %d, %Y at %I:%M %p"))).encode(),"application/json")
             intent = None if news else live_weather.parse(explicit or question)
             pending = data.get("weatherDay")
             if not intent and not news and pending in ("today","tomorrow","now"):
@@ -305,7 +453,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not city and day!="unsupported": reply["weatherDay"]=day
                 return self.send(json.dumps(reply).encode(),"application/json")
             fact = knowledge.lookup(question) if explicit is None and not news else None
-            if fact and fact[1]:
+            if fact and fact[1] and not websearch.changing(question):
                 text, origin, link = fact
                 return self.send(plain_reply(text).encode(),"text/plain; charset=utf-8",origin,link)
             query = None if mode=="analysis" else websearch.query_for(question, data.get("web") is True)
@@ -330,8 +478,44 @@ class Handler(BaseHTTPRequestHandler):
             # Keep the current question and newest complete exchanges within the model budget.
             while len(messages)>3 and sum(len(m["content"]) for m in messages)>7400:
                 del messages[1:3]
-            result = ollama('chat',dict(model=model,messages=messages,stream=False,think=False,keep_alive="30m",
-                options=dict(num_ctx=3072,num_predict={"Brief":80,"Balanced":160,"Detailed":320}[length])))
+            progressive=data.get("progressive") is True and mode!="analysis"
+            body=dict(model=model,messages=messages,stream=progressive,think=False,keep_alive="30m",
+                options=dict(num_gpu=0,num_ctx=3072,num_predict={"Brief":80,"Balanced":160,"Detailed":320}[length]))
+            if progressive:
+                req=urllib.request.Request(api+"chat",json.dumps(body).encode(),{"Content-Type":"application/json"})
+                with urllib.request.urlopen(req,timeout=120) as feed:
+                    self.send_response(200)
+                    self.send_header("Content-Type","application/x-ndjson")
+                    self.send_header("X-Niko-Source","AI answer %C2%B7 Unverified")
+                    self.send_header("Cache-Control","no-store")
+                    self.send_header("Connection","close")
+                    self.end_headers()
+                    self.close_connection=True
+                    text=""
+                    def publish(value):
+                        self.wfile.write(json.dumps(value).encode()+b"\n")
+                        self.wfile.flush()
+                    def filtered(value):
+                        if re.search(r"\bbritish\s+(?:english\s+)?(?:accent|(?:ai |desktop )?assistant)\b",value,re.I):
+                            return "I am Niko, your assistant."
+                        return plain_reply(value)
+                    sent=False
+                    for line in feed:
+                        event=json.loads(line)
+                        text+=event.get("message",{}).get("content","")
+                        if not sent:
+                            boundary=re.search(r"(?<=[.!?])\s+(?=[A-Z])",text)
+                            if boundary and boundary.start()>=18:
+                                lead=filtered(text[:boundary.start()])
+                                if lead!="I am Niko, your assistant.":
+                                    publish(dict(lead=lead))
+                                sent=True
+                        if event.get("done"):
+                            publish(dict(answer=filtered(text)))
+                            return
+                    publish(dict(error="Incomplete response"))
+                    return
+            result=ollama("chat",body)
             answer = plain_reply(result['message']['content'])
 
             answer = re.sub(r"\bBritish\s+(?:AI\s+|desktop\s+)?assistant\b", "assistant", answer, flags=re.I)
@@ -350,7 +534,6 @@ def start_chat_service():
         try:
             subprocess.Popen([str(ai_root/"Ollama"/"ollama.exe"),'serve'],creationflags=subprocess.CREATE_NO_WINDOW)
         except OSError:
-            print("Start Ollama to enable local chat.",flush=True)
             return
         for _ in range(30):
             time.sleep(1)
@@ -370,12 +553,11 @@ def background_audio(answer,style):
 
 if __name__=='__main__':
     import tray
-    if (ai_root/"models").is_dir():
-        os.environ["OLLAMA_MODELS"]=str(ai_root/"models")
+    os.environ['OLLAMA_MODELS']=str(ai_root/"models")
     server=ThreadingHTTPServer(('127.0.0.1',8765),Handler)
-    for task in (schedule_local.run,warm_voice,start_chat_service):
+    for task in (schedule_local.run,proactive.run,warm_voice,start_chat_service):
         threading.Thread(target=task,daemon=True).start()
     threading.Thread(target=tray.run,args=(server.shutdown,),daemon=True).start()
-    threading.Thread(target=listener.run,args=(transcribe,background_audio,tray.active),daemon=True).start()
+    threading.Thread(target=listener.run,args=(listen,background_audio,tray.active),daemon=True).start()
     with server:
         server.serve_forever()

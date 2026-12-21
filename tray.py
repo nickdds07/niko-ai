@@ -99,6 +99,25 @@ destroy_menu=api(user.DestroyMenu,w.BOOL,ptr)
 destroy_icon=api(user.DestroyIcon,w.BOOL,ptr)
 message=api(user.MessageBoxW,c.c_int,ptr,w.LPCWSTR,w.LPCWSTR,w.UINT)
 
+def alert(categories):
+    # Keep reminder names off Windows notifications.
+    with listener.lock:
+        if listener.visible():return
+    hwnd=api(user.FindWindowW,ptr,w.LPCWSTR,w.LPCWSTR)(WINDOW,None)
+    if not hwnd:return
+    notice=Icon()
+    notice.size=c.sizeof(Icon)
+    notice.uid=1
+    notice.hwnd=hwnd
+    notice.flags=0x10
+    notice.title="NIKO"
+    labels={"learning":"A routine suggestion is ready.","reminder":"A reminder is coming up.","timer":"Your timer is almost done.",
+            "cpu":"CPU usage has stayed high.","memory":"Memory usage has stayed high.",
+            "battery":"Your battery is low."}
+    notice.info=(labels[categories[0]] if len(categories)==1 else "Several alerts are ready.")+" Open NIKO for details."
+    notice.infoFlags=0x11
+    notify(1,c.byref(notice))
+
 def show_menu(hwnd):
     menu=popup()
     try:
@@ -157,7 +176,7 @@ def run(stop):
     @Proc
     def window(hwnd,msg,wp,lp):
         if msg==CALLBACK:
-            if lp==0x202:
+            if lp in (0x202,0x405):
                 open_window()
             elif lp==0x205:
                 show_menu(hwnd)

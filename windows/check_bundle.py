@@ -1,6 +1,6 @@
 from pathlib import Path
 import subprocess,sys,os,time,io,wave
-root=Path(__file__).resolve().parents[1]/'release/NIKO'
+root=Path(__file__).resolve().parents[1]/'release/2.0.0/NIKO'
 sys.path.insert(0,str(root))
 import niko,numpy as np
 assert niko.ai_root==root/"engine"
@@ -14,7 +14,7 @@ print("Packaged voice and transcription:",result,flush=True)
 assert "hey" in result.lower()
 niko.api="http://127.0.0.1:11468/api/"
 env=dict(os.environ,OLLAMA_HOST="127.0.0.1:11468",OLLAMA_MODELS=str(root/"engine/models"),OLLAMA_NO_CLOUD="1")
-with open(root.parent.parent/'.build/engine.log','w') as log:
+with open(root.parents[2]/'.build/engine.log','w') as log:
     service=subprocess.Popen([root/"engine/Ollama/ollama.exe","serve"],env=env,stdout=log,stderr=log,creationflags=subprocess.CREATE_NO_WINDOW)
     try:
         for _ in range(60):

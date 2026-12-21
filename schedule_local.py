@@ -85,7 +85,7 @@ def describe(job):
     stamp=datetime.fromtimestamp(job["due"]).strftime("%a %b %d at %I:%M:%S %p")
     return job["label"]+", "+stamp+(" "+job["repeat"] if job["repeat"] else "")
 
-def command(question,now=None):
+def command(question,now=None,study=False):
     now=now or datetime.now()
     q=re.sub(r"\s+"," ",question.strip(" .?!"))
     q=re.sub(r"^(?:(?:hey )?ni[ck]o[ ,]+)?(?:(?:can|could|would) you )?(?:please )?","",q,flags=re.I)
@@ -108,6 +108,7 @@ def command(question,now=None):
     try:
         if (m:=re.fullmatch(r"(.+?) timer",q,re.I)) or (m:=re.fullmatch(r"timer (.+)",q,re.I)):
             kind,label,spec="timer","Timer",m[1]
+            if study:action="study"
         elif (m:=re.fullmatch(r"(?:alarm|wake me up) (.+)",q,re.I)):
             kind,label,spec="alarm","Alarm",m[1]
         elif (m:=re.fullmatch(r"(remind me|reminder|schedule(?: a task)?|task) (.+)",q,re.I)):
@@ -167,6 +168,9 @@ def tick(now):
                 db.execute("insert into jobs(kind,label,due,repeat,action) values(?,?,?,?,?)",
                            (job["kind"],job["label"],when.timestamp(),job["repeat"],job["action"]))
             status="Time's up" if job["kind"]=="timer" else "Due now"
+            if job["kind"]=="timer" and job["action"]=="study":
+                import proactive
+                proactive.study_finished(db,job,now)
             if job["kind"]=="task":
                 status="Missed. Not run."
                 if now-job["due"]<=60 and job["action"] in ACTIONS:

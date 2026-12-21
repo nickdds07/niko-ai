@@ -60,7 +60,44 @@ function updateSettings(change){
   catch{settingsNote.textContent="Settings apply only until this page closes."}
 }
 rateSlider.oninput=()=>updateSettings({rate:Number(rateSlider.value)})
-document.querySelector("#restore").onclick=()=>updateSettings(defaults)
+const micLevel={floor:10**(-35/20)}
+;(()=>{
+  const slider=document.querySelector("#sensitivity")
+  const label=document.querySelector("#sensitivityText")
+  const status=document.querySelector("#micSave")
+  let seq=0, saved=-35, queue=Promise.resolve()
+  function draw(db){
+    slider.value=-db
+    document.querySelector("#meterMark").style.left=((80+db)/80*100)+"%"
+    label.textContent=db+" dBFS"
+    slider.setAttribute("aria-valuetext",db+" dBFS")
+    micLevel.floor=10**(db/20)
+  }
+  function sync(db){
+    const id=++seq
+    if(db!==undefined){draw(db);status.textContent="Saving..."}
+    queue=queue.then(async()=>{
+      const res=await fetch("/sensitivity",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({threshold:db}),keepalive:true})
+      if(!res.ok)throw Error()
+      saved=(await res.json()).threshold
+      if(id!==seq)return
+      draw(saved)
+      slider.disabled=false
+      status.textContent=db===undefined?"":"Saved"
+    }).catch(()=>{
+      if(id!==seq)return
+      draw(saved)
+      slider.disabled=false
+      status.textContent=db===undefined?"Could not load":"Not saved"
+    })
+  }
+  slider.oninput=()=>{draw(-Number(slider.value));status.textContent=""}
+  slider.onchange=()=>sync(-Number(slider.value))
+  document.querySelector("#resetSensitivity").onclick=()=>sync(-35)
+  document.querySelector("#restore").onclick=()=>{updateSettings(defaults);sync(-35)}
+  sync()
+})()
 document.querySelector("#settingsButton").onclick=()=>{
   if(recording){
     recording.paused=true
@@ -107,3 +144,48 @@ settingsPanel.onclose=()=>{
   }else autoWake()
 }
 drawSettings()
+
+;(()=>{
+  const test=document.querySelector("#meterTest"),bar=document.querySelector("#meterFill")
+  const label=document.querySelector("#meterValue")
+  let stream,ctx,frame,version=0
+  function closeMeter(){
+    version++
+    cancelAnimationFrame(frame)
+    stream?.getTracks().forEach(t=>t.stop())
+    stream=null
+    ctx?.close()
+    ctx=null
+    bar.style.width="0"
+    test.textContent="Test mic"
+    label.textContent="Off"
+  }
+  settingsPanel.addEventListener("close",closeMeter)
+  window.addEventListener("pagehide",closeMeter)
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)closeMeter()})
+  test.onclick=async()=>{
+    if(test.textContent==="Stop test"){closeMeter();return}
+    const id=++version
+    test.textContent="Stop test"
+    try{
+      const source=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
+      if(version!==id){source.getTracks().forEach(t=>t.stop());return}
+      stream=source
+      ctx=new AudioContext()
+      const meter=ctx.createAnalyser()
+      ctx.createMediaStreamSource(stream).connect(meter)
+      const data=new Float32Array(meter.fftSize)
+      const tick=()=>{
+        if(id!==version)return
+        meter.getFloatTimeDomainData(data)
+        let power=0
+        for(const n of data)power+=n*n
+        const db=Math.max(-80,Math.min(0,Math.round(10*Math.log10(power/data.length))))
+        label.textContent=db+" dBFS"
+        bar.style.width=(80+db)/80*100+"%"
+        frame=requestAnimationFrame(tick)
+      }
+      tick()
+    }catch{if(id===version){closeMeter();label.textContent="Unavailable"}}
+  }
+})()

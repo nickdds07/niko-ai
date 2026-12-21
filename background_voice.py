@@ -15,8 +15,12 @@ class Listener:
         self.version=0
         self.state="Off"
         self.style={}
+        self.threshold=-35
         try:
-            self.enabled=json.loads(path.read_text()).get("enabled") is True
+            config=json.loads(path.read_text())
+            self.enabled=config.get("enabled") is True
+            db=config.get("threshold")
+            if type(db) is int and -50<=db<=-20:self.threshold=db
         except (OSError,ValueError,AttributeError):
             self.enabled=False
         self.reset()
@@ -26,11 +30,20 @@ class Listener:
         self.history=[]
         self.context={}
 
+    def save_config(self,enabled,threshold):
+        temp=self.path.with_suffix(".json.tmp")
+        temp.write_text(json.dumps(dict(enabled=enabled,threshold=threshold)))
+        temp.replace(self.path)
+
+    def set_threshold(self,db):
+        if type(db) is not int or not -50<=db<=-20:raise ValueError("Invalid microphone threshold")
+        with self.lock:
+            self.save_config(self.enabled,db)
+            self.threshold=db
+
     def enable(self,value):
         with self.lock:
-            temp=self.path.with_suffix(".json.tmp")
-            temp.write_text(json.dumps({"enabled":value}))
-            temp.replace(self.path)
+            self.save_config(value,self.threshold)
             self.enabled=value
             self.version+=1
             self.state="Starting" if value else "Off"
@@ -60,7 +73,7 @@ class Listener:
             return self.enabled and version==self.version and not self.visible() and mic.unlocked()
 
     def chat(self,question):
-        body=dict(messages=self.history+[dict(role="user",content=question)],**self.context,**self.style)
+        body=dict(narrate=True,messages=self.history+[dict(role="user",content=question)],**self.context,**self.style)
         root="http://127.0.0.1:8765"
         req=urllib.request.Request(root+"/chat",json.dumps(body).encode(),{"Origin":root,"Content-Type":"application/json"})
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=90) as response:
@@ -91,8 +104,10 @@ class Listener:
         self.state="Thinking"
         reply=self.chat(text[:1000])
         if not allowed(): return None
-        self.context={k:reply[k] for k in ("pendingItem","weatherDay") if reply.get(k)}
+        self.context={k:reply[k] for k in ("pendingItem","weatherDay","context") if reply.get(k)}
         if reply.get("topic"): self.context["newsTopic"]=reply["topic"]
+        if reply.get("ticket"):
+            return reply
         answer=reply["answer"]
         if not reply.get("scheduled") and not reply.get("weather"):
             self.history=(self.history+[dict(role="user",content=text[:1000]),dict(role="assistant",content=answer[:1200])])[-12:]
@@ -110,7 +125,7 @@ class Listener:
             try:
                 if time.monotonic()>=self.until: self.reset()
                 self.state="In conversation" if self.until else "Listening for Hey Niko"
-                pcm=mic.utterance(mic.frames,allowed,self.until)
+                pcm=mic.utterance(mic.frames,allowed,self.until,lambda:self.threshold)
                 if pcm is None or not allowed(): continue
                 self.state="Recognizing speech"
                 text=transcribe(pcm)
@@ -119,6 +134,23 @@ class Listener:
                 answer=self.handle(text,allowed)
                 if not answer or not allowed(): continue
                 self.state="Speaking"
+                if isinstance(answer,dict):
+                    import routines
+                    step=answer
+                    try:
+                        while allowed():
+                            for line in (step.get("result"),step.get("answer")):
+                                if line and allowed():
+                                    audio=render(line,self.style)
+                                    if allowed(): winsound.PlaySound(audio,winsound.SND_MEMORY)
+                            if not allowed() or not step.get("ticket"): break
+                            step=routines.advance(step["ticket"])
+                            if step.get("context"):self.context["context"]=step["context"]
+                            if step.get("topic"):self.context["newsTopic"]=step["topic"]
+                    finally:
+                        if step.get("ticket"): routines.advance(step["ticket"],True)
+                    self.until=time.monotonic()+20
+                    continue
                 audio=render(answer,self.style)
                 if not allowed(): continue
                 winsound.PlaySound(audio,winsound.SND_MEMORY)

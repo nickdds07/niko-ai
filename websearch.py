@@ -66,6 +66,13 @@ def news_intent(text):
 def recent(text):
     return bool(re.search(r"\b(?:currently|latest|recent(?:ly)?|current|today|right now|this week|as of now|real[ -]?time|lately|newest|up to date|live (?:results|scores?|updates?|coverage)|breaking|yesterday|tonight)\b",text,re.I))
 
+def changing(q):
+    return recent(q) or bool(re.search(
+        r"\b(?:quarter ?backs?|qb|head coach|starting lineup|standings|roster|ceo|prime minister|president of|"
+        r"market cap|stock price|exchange rate|market price|interest rates?|most up.to.date|"
+        r"last game|last night|this season|this month|this year|who won|who leads|new release|"
+        r"next launch|next game|live price|newest version|price of|now serving)\b",q,re.I))
+
 def query_for(text, auto):
     text = text.strip().replace("’","'")
     match = PREFIX.match(text)
@@ -75,7 +82,7 @@ def query_for(text, auto):
     q=public_topic(text)
     if len(q)>200 or PRIVATE.search(q) or re.search(r"\b(?:don't|do not|never|no|not|cancel|stop|private|offline|without searching)\b",q):
         return None
-    if recent(q) or re.search(r"\b(?:stock price|exchange rate|scores?|headlines|news|market price)\b",q):
+    if changing(q) or re.search(r"\b(?:stock price|exchange rate|scores?|headlines|news|market price)\b",q):
         return q
     if auto and FACT.search(q): return q
     return None
@@ -167,6 +174,13 @@ def weather_reply(day,city):
     return "I couldn’t verify fresh weather for that location. Try a city and state or country.",[]
 
 def feed_items(provider,topic):
+    if provider=="bbc" and topic.lower() in ("world","technology","science"):
+        section="science_and_environment" if topic.lower()=="science" else topic.lower()
+        try:return rss("https://feeds.bbci.co.uk/news/"+section+"/rss.xml")
+        except (ValueError,ET.ParseError,OSError):return []
+    if provider=="section" and topic.lower() in ("world","technology","science"):
+        try:return rss("https://news.google.com/rss/headlines/section/topic/"+topic.upper()+"?hl=en-US&gl=US&ceid=US:en")
+        except (ValueError,ET.ParseError,OSError):return []
     term=parse.quote_plus(topic)
     url={
         "google":"https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="+term+"+when:7d",
@@ -178,8 +192,8 @@ def feed_items(provider,topic):
     except (ValueError,ET.ParseError,OSError):
         return []
 
-def headlines(topic,today=False):
-    providers=["google","bing"]
+def headlines(topic,today=False,section=False):
+    providers=["bbc","section"] if section else ["google","bing"]
     if topic.lower()=="nvidia": providers.append("official")
     now=datetime.now().astimezone()
     articles=[]
@@ -193,6 +207,9 @@ def headlines(topic,today=False):
                     if today and published.date()!=now.date(): continue
                     link=item.findtext("link","")
                     label=clean(item.findtext("source"))
+                    if provider=="bbc":
+                        if parse.urlsplit(link).hostname not in ("www.bbc.com","www.bbc.co.uk"):continue
+                        label="BBC News"
                     if provider=="bing" and parse.urlsplit(link).hostname in ("www.bing.com","bing.com"):
                         link=parse.parse_qs(parse.urlsplit(link).query).get("url",[""])[0]
                         label=next((clean(n.text) for n in item if n.tag.endswith("}Source")),label)
@@ -205,12 +222,12 @@ def headlines(topic,today=False):
                     title=clean(item.findtext("title")).removesuffix(" - "+label)
                     if not title: continue
                     terms=words(topic)
-                    if topic.lower()!="top stories" and terms and len(terms & words(label+" "+title))<max(1,len(terms)*.6): continue
+                    if not section and topic.lower()!="top stories" and terms and len(terms & words(label+" "+title))<max(1,len(terms)*.6): continue
                     articles.append((published,label,link,title,provider=="official"))
                 except (ValueError,TypeError,OverflowError): continue
     sources=[]
     # Sort by publication time, keeping one direct company source when available.
-    articles.sort(key=lambda a:a[0], reverse=True)
+    articles.sort(key=lambda a:(section and a[1]=="BBC News",a[0]), reverse=True)
     official=next((a for a in articles if a[4]),None)
     if official and articles.index(official)>2:
         articles.insert(2,articles.pop(articles.index(official)))
@@ -246,21 +263,25 @@ def lookup(q):
             if result: return result
             if today: return "I couldn’t find matching headlines published today.",[]
             fallback=general(topic+" news")
-            if fallback: return "I couldn’t verify the publication date. "+fallback[0],fallback[1]
+            if fallback: return "I couldn't verify a recent publication date. I found only undated search results.",fallback[1]
             return "I couldn’t verify recent reporting on that topic.",[]
         intent=live_weather.parse(q)
         if intent: return weather_reply(*intent)
         if re.search(r"\bscores?\b",q,re.I) and ("nfl" in q.lower() or any(team.lower() in q.lower() for team in knowledge.wins)):
             result=scores(q)
         else:
-            if recent(q):
-                topic=re.sub(r"\b(?:currently|latest|most recent|current)\b","",q,flags=re.I)
-                result=general(" ".join(topic.split()))
+            if changing(q):
+                topic=re.sub(r"\b(?:who(?:s|'s)?|what(?:s|'s)?|is|are|the|currently|latest|most recent|current|today|right now|as of now|this week|newest)\b"," ",q,flags=re.I)
+                topic=" ".join(topic.split())
+                if not words(topic):return "What specific topic would you like me to check?",[]
+                result=headlines(topic,today=bool(re.search(r"\btoday\b",q,re.I)))
                 if result:
-                    text,links=result
-                    return "I couldn’t verify the date of this search result. "+text,links
+                    return "I couldn't confirm a direct answer. A related report may help. "+result[0],result[1]
+                result=general(q)
+                return "I couldn't verify a current answer from dated sources.",result[1] if result else []
             else:
                 result=general(q)
+                if result:return "An unverified search excerpt says, "+result[0],result[1]
         if result: return result
         return "I couldn't find a relevant result. Try a more specific question.",[]
     except (OSError,ValueError,KeyError,TypeError,ET.ParseError,IndexError):

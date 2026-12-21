@@ -32,7 +32,7 @@ def identify(question):
     return next((key for key, (_, pattern) in actions.items() if re.fullmatch(pattern,text)), None)
 
 def run_command(question):
-    q = re.sub(r"\bc\.?\s*p\.?\s*u\b\.?", "cpu", question.lower().strip(" .?!"))
+    q = re.sub(r"\bc\.?\s*p\.?\s*u\b", "cpu", question.lower().strip(" .?!"))
     if re.fullmatch(r"(?:(?:what(?:'s| is)|check|show me|tell me|how high is) )?(?:(?:my|the|current) )*cpu (?:usage|load|utilization)(?: right now)?", q):
         import psutil
         return f"Your computer is using {round(psutil.cpu_percent(interval=0.4))} percent of its CPU."

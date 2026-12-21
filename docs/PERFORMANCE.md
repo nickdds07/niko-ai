@@ -1,3 +1,34 @@
+# NIKO 2.0 measurements
+
+December 20, 2026. One Windows x64 development PC running Python 3.12. These measurements describe this session only.
+
+## Time to first audio
+
+The desktop interface measures from the estimated end of speech through silence detection, local recognition, routing and speech synthesis to scheduling the first audio buffer. The demo uses synthetic speech in Edge and a temporary database. The video shortens processing pauses. [Raw timings](session-2.0.json) come from the unedited session.
+
+| Spoken turn | Time |
+| --- | ---: |
+| Wake phrase and CPU reading | 4.202 s |
+| Incomplete reminder | 1.591 s |
+| Follow-up time | 5.270 s |
+| Biology exam plan | 4.459 s |
+
+The median of these four turns was 4.331 seconds. The timer started later, after the plan was narrated. The sample is small, and the app ran alongside screen capture and release work. There was no matched before-and-after run. Prefetching overlaps read-only work with playback, but this data cannot establish a speedup.
+
+## Python operations
+
+Run **python windows/benchmark.py** from the repository root with the test dependencies installed. Each operation received five warm-up iterations and 100 timed iterations. The script uses a temporary SQLite database, a monotonic performance counter and nearest-rank p95. [Recorded results](benchmark-2.0.json).
+
+| Operation | Median | p95 |
+| --- | ---: | ---: |
+| Workout request matching | 0.0088 ms | 0.0091 ms |
+| Exam plan without a timer | 1.2108 ms | 1.6536 ms |
+| Proactive alert state | 2.6059 ms | 3.2182 ms |
+
+These operations exclude speech, the browser and network requests. Speech processing dominates the observed delay.
+
+## Earlier measurements
+
 # How long until NIKO speaks?
 
 The [1.1.1 demo](media/NIKO-1.1.1.mp4) includes seven spoken replies. [Raw timings](session-1.1.1.json) range from 1.698 seconds for a clarification to 7.299 seconds for a generated analogy.

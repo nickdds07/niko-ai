@@ -56,3 +56,17 @@ Benchmark wake accuracy in noisy rooms and measure time to first audio across mu
 39. Added a countdown for the next timer or reminder. Tested priority, cancellation and reload with an isolated schedule. The [new demo](media/NIKO-1.1.1.mp4) shows live CPU usage, a local AI explanation, an online lookup and a workout reminder.
 40. Wrote a portfolio story about the original idea and lessons from testing conversational follow-ups.
 41. Prepared the 1.1.1 public source and demo. The [1.1 benchmarks](PERFORMANCE.md) remain separate from the [seven turns in this recording](session-1.1.1.json).
+
+## Versions 1.2 through 2.0
+
+| Version | Development decision |
+| --- | --- |
+| 1.2 to 1.4 | Added local performance readings, editable routines and analysis of a user-selected screen region. |
+| 1.5 | Homework uses the saved Study routine. A floating globe keeps the assistant accessible. |
+| 1.6 | Added quiet alerts and tested multiple ways of requesting Study and Workout. The reminder briefing now reads each item in order. |
+| 1.7 | Added local time-of-day patterns with a minimum of three distinct days and a per-routine reset. |
+| 1.8 | A wrong quarterback answer led to separating the depth chart from the last game's starting lineup. Breathing triggered unwanted prompts, leading to a speech detector and adjustable sensitivity. |
+| 1.9 | Introduced a planner that checks the schedule before committing a timer and resamples high resource usage. |
+| 2.0 | Added opt-in searchable conversations, prepared speech during read-only checks and recorded the schedule conflict demo. |
+
+The v2.0 portfolio snapshot was prepared on December 20, 2026. Private journal captures and installed schedules were kept outside this repository.

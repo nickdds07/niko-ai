@@ -4,7 +4,7 @@
 
 ## Choose a starting point
 
-- **Review the project** with the [43-second recording](media/NIKO-demo.mp4). No installation is required.
+- **Review the project** with the [v2 demo](media/NIKO-2.0.mp4). No installation is required.
 - **Run the regression suite** with the commands in the [README](../README.md). These tests do not require a microphone, Ollama, model downloads or the desktop installer.
 - **Run the assistant** on Windows x64 using the steps below. The source distribution does not include model weights.
 
@@ -19,7 +19,7 @@ py -3.12 -m venv .venv
 
 ## 2. Prepare local inference
 
-Install Ollama for Windows and start its local service. Run `ollama pull qwen3:1.7b` and verify the name with `ollama list`. The API must be reachable on `127.0.0.1:11434`.
+Install Ollama for Windows and start its local service. Run `ollama pull qwen3:1.7b` and, for screen analysis, `ollama pull qwen3-vl:2b-instruct`. Verify both names with `ollama list`. The API must be reachable on `127.0.0.1:11434`.
 
 Supply compatible speech assets from sources you trust and are authorized to use. The paths below are relative to this checkout. They are ignored by Git.
 

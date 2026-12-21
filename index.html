@@ -116,8 +116,12 @@ section p.finished{color:#c4dff2;text-shadow:0 0 7px rgba(80,216,255,.28),0 0 15
 #settingsPanel button{font-size:13px;padding:8px 10px;margin:0;box-shadow:none}
 #settingsPanel [data-group] button{flex:1;background:#071b31;border-color:#345575;color:#a5c1df}
 #settingsPanel [data-group] button[aria-pressed=true],#settingsDone{background:#9deaff;color:#061931;border-color:#9deaff}
-#settingsPanel #rate{padding:0;accent-color:#87eaff}
-#rateText{float:right;color:#94efff;font-weight:500}
+#settingsPanel #sensitivity,#settingsPanel #rate{padding:0;accent-color:#87eaff}
+#settingsPanel #micSettings{margin:17px 0}
+#settingsPanel .micEnds{justify-content:space-between;font:12px "Segoe UI";color:#aacde9;margin:3px 0 6px}
+#settingsPanel #resetSensitivity{background:transparent;border:none;color:#8ce6ff;padding:4px 0}
+#settingsPanel #micHelp{display:block;line-height:1.35}
+#sensitivityText,#rateText{float:right;color:#94efff;font-weight:500}
 #settingsPanel #colors{justify-content:space-between}
 #settingsPanel #colors button{background:var(--swatch);border:4px solid #0d223a;height:33px;width:33px;outline:1px solid transparent}
 #settingsPanel #colors button[aria-pressed=true]{outline:2px solid white;box-shadow:0 0 14px var(--swatch)}
@@ -170,6 +174,143 @@ dialog[open],#toolsList:not([hidden]){animation:enter .19s ease-out}
 #orbClock span{display:block;margin:auto;max-width:min(34vw,24vh);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;letter-spacing:.09em;font:500 clamp(10px,1.5vh,13px) "Segoe UI",sans-serif;color:#a6c8df}
 #orbClock span:first-letter{text-transform:uppercase}
 #orbClock time{display:block;font:400 clamp(15px,min(5vw,2.8vh),24px)/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.055em}
+#metrics{width:min(690px,94vw);max-height:92vh;overflow:auto;text-align:left;background:linear-gradient(140deg,#102c48,#07162a 72%)}
+#metrics #health{position:static;transform:none;width:auto;display:block;text-align:left}
+#health div{margin:0;line-height:1.4}
+#health #sensor,#health #gpuNote{font-size:13px;color:#a2c9e0;margin:9px 0 14px}
+#health #charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#charts article{padding:10px 14px 0;border:1px solid #86ceff29;background:#04142888;border-radius:14px;overflow:hidden;font:13px "Segoe UI";color:var(--ink)}
+#charts svg{display:block;width:100%;height:42px;margin-top:4px}
+#charts strong{font-variant-numeric:tabular-nums}
+#health #ranking{display:flex;align-items:center;margin:6px 0}
+#ranking b{flex:1;color:#ecf8ff;font-weight:500}
+#ranking button{padding:5px 12px;font-size:13px}
+#ranking button[aria-pressed=true]{background:#235579;color:white}
+#leaders div{display:grid;grid-template-columns:minmax(0,1fr) 75px 95px;gap:6px;font:14px "Segoe UI";font-variant-numeric:tabular-nums;padding:6px 0;border-top:1px solid #8ecfff1c}
+#leaders span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#leaders span+span{text-align:right;color:#daf6ff}
+#metrics #health small{font-size:12px;margin:6px 0 14px}
+#metrics summary{cursor:pointer;color:#8ddfff;font-size:14px;padding:10px 0 0;border-top:1px solid #84d8ff30}
+@media(max-width:500px){#metrics{padding:15px}#charts article{padding:8px}#ranking button{padding:4px 8px}#metrics h2{font-size:18px}}
+#routinePanel{width:min(540px,94vw);max-height:90vh;overflow:auto;text-align:left}
+#routinePanel p{color:#adcae4;font:14px/1.5 "Segoe UI";margin:6px 0 15px}
+#routinePanel article{border-radius:16px;border:1px solid #6194bc55;background:#06182c99;padding:17px;margin:10px 0;overflow-wrap:anywhere}
+#routinePanel h3{font-size:19px;font-weight:500;margin:0;color:white}
+#routinePanel h3:first-letter,#routinePanel li:first-letter{text-transform:uppercase}
+#routinePanel article p{color:#77e3ff;margin-bottom:8px}
+#routinePanel ol{font-size:15px;line-height:1.7;padding-left:24px;margin:10px 0 16px}
+#routinePanel li::marker{color:#6cbada;font:13px Consolas}
+#routinePanel button{padding:8px 14px;margin:2px 5px 2px 0}
+#routinePanel .run,#saveRoutine{background:#99e6ff;color:#05213a}
+#routinePanel .remove{color:#efb9c3;border:0;background:transparent}
+#routineStatus{font-size:14px;color:#9dedda;overflow-wrap:anywhere;margin:10px 0}
+#routinePanel label{display:block;font:14px "Segoe UI";margin:12px 0}
+#routinePanel input,#routinePanel textarea{box-sizing:border-box;display:block;width:100%;margin-top:6px;padding:10px 13px;color:white;background:#06172b;border:1px solid #376184;border-radius:12px;font:15px/1.5 "Segoe UI";resize:vertical}
+#stepChoices button{font-size:13px;padding:6px 10px}
+#visionPanel{width:min(615px,94vw);max-height:92vh;overflow:auto;text-align:left}
+#visionPanel h2{margin:2px 0 5px}
+#visionPanel .visionNote{font-size:13px;color:#9ac2da;margin:4px 0 12px}
+#visionPanel .visionNote:last-child{margin:12px 0 0}
+#visionImage{background:#041326;border:1px dashed #447ba2;border-radius:15px;min-height:125px;display:grid;place-items:center;overflow:hidden;text-align:center;font-size:14px;padding:8px;margin:16px 0 10px}
+#visionImage img{max-width:100%;max-height:190px;object-fit:contain}
+#visionPanel .visionRow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+#visionPanel button{padding:8px 13px;margin:0;font-size:14px}
+#visionPanel label{font-size:14px;color:#d3edff}
+#visionPanel textarea{display:block;box-sizing:border-box;background:#07192c;color:#f0faff;font:15px/1.45 "Segoe UI";width:100%;margin:7px 0 9px;border:1px solid #427196;border-radius:12px;padding:10px 13px;resize:vertical}
+#visionModes button{font-size:13px;padding:6px 10px}
+#visionPanel #visionAsk:enabled{background:#96eaff;color:#0a2136}
+#visionStatus{white-space:pre-wrap;overflow-wrap:anywhere;color:#deefff;line-height:1.55;font-size:15px;margin:12px 0}
+#visionStatus:not(:empty){border-left:2px solid #70d9ff;padding-left:14px}
+#visionPanel [hidden]{display:none}
+#visionQuery{width:100%;min-width:140px;background:#06172b;border:1px solid #427196;border-radius:12px;min-height:38px}
+#visionResearch{border-top:1px solid #74caff33;margin:10px 0;padding-top:10px}
+#visionLinks{font-size:14px;margin-bottom:8px}
+#visionLinks a{display:block;color:#a9defe;line-height:1.45;margin:8px 0;overflow-wrap:anywhere}
+#visionLinks h3{font:500 15px "Segoe UI";color:#83f2d5;margin:14px 0 5px}
+#playlistPanel{margin:16px 0 0;border-top:1px solid #76d4ff36;padding-top:14px}
+#playlistPanel summary{cursor:pointer;color:#91deff}
+#globeBar,#globeControls,#floatButton[hidden]{display:none}
+#toolsList{max-height:calc(100dvh - 120px);overflow-y:auto}
+body.mini{min-height:0;height:100dvh;overflow:hidden;cursor:grab;user-select:none}
+.mini header,.mini footer,.mini section>*:not(p){display:none!important}
+.mini #globeBar{display:flex;align-items:center;justify-content:space-between;position:absolute;inset:10px 14px auto 19px;color:#b8e5fa;font-size:11px;font-weight:600;letter-spacing:.23em}
+.mini #globeBar i{position:absolute;left:50%;transform:translateX(-50%);border-radius:5px;width:36px;height:4px;background:#acdfff48}
+.mini #globeBar button{display:grid;place-items:center;padding:6px;background:#0b223d;border:1px solid #a3dfff32}
+.mini #globeControls{position:absolute;display:flex;justify-content:center;gap:6px;bottom:14px;width:100%}
+.mini #globeControls button{font-size:12px;letter-spacing:0;font-weight:500;padding:7px 13px;background:#09213d;color:#d0efff;border:1px solid #5197ca55}
+.mini #globeControls #globeTalk{background:#12466b;border-color:#54d4ff7a}
+.mini #globeControls button:hover{background:#16486b}
+.mini h1{font-size:16px;letter-spacing:.015em}
+.mini #orbClock{margin-top:4px}
+.mini #orbClock span{max-width:95px;font-size:10px}
+.mini #orbClock time{font-size:15px}
+.mini section{width:100%;bottom:53px;pointer-events:none}
+.mini section p{margin:0 auto;max-height:47px;font-size:12px;line-height:15px;padding:0 15px;scrollbar-width:none}
+.mini section p.revealing::after{content:none}
+.mini #dueAlert{top:37px;max-width:88%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:11px;padding:5px 9px}
+.mini::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:24px;border:1px solid #8ccaff49}
+.mini.miniHint section p{visibility:hidden}
+.mini.miniHint::before{content:attr(data-globe-hint);position:absolute;bottom:59px;left:0;width:100%;text-align:center;color:#a5cce4;font-size:12px;z-index:1;pointer-events:none}
+#headsUp{position:fixed;top:78px;left:50%;transform:translateX(-50%);max-width:min(85vw,470px);font:14px "Segoe UI";padding:9px 17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#0c2945ed;border-color:#559cc599}
+.mini #headsUp{top:38px;max-width:85%;font-size:11px;padding:4px 10px}
+body:has(dialog[open]) #headsUp,body:has(#dueAlert:not([hidden])) #headsUp,#headsUp[hidden]{display:none}
+#alertPanel{width:min(480px,94vw);box-sizing:border-box;text-align:left;max-height:92dvh;overflow:auto;padding:22px;font:15px "Segoe UI"}
+#alertPanel h2{margin:0;font:500 23px "Segoe UI"}
+#alertPanel button{padding:7px 13px;font:14px "Segoe UI";box-shadow:none}
+#alertClose{background:#a0e8ff;color:#072342}
+.alertRow,:is(#alertOptions,#personalOptions) label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#alertList{margin:17px 0 12px;max-height:26vh;overflow:auto;background:#071930aa;border:1px solid #559cc54d;border-radius:15px;color:#b7d7ef;padding:12px}
+#alertList article{overflow-wrap:anywhere;line-height:1.45;color:#eefaff}
+#alertList article+article{border-top:1px solid #5588af55;padding-top:10px;margin-top:10px}
+#alertList .alertRow{margin-top:7px}
+#alertPanel #alertList button,#alertPanel #clearAlerts{background:transparent;color:#87dfff;border:0;padding:4px}
+:is(#alertOptions,#personalOptions){margin:15px 0}
+:is(#alertOptions,#personalOptions) label{padding:9px 0;border-top:1px solid #669cc234;cursor:pointer}
+:is(#alertOptions,#personalOptions) input{flex:none;appearance:none;border-radius:24px;background:#37526d;width:37px;height:21px;padding:3px;cursor:pointer}
+:is(#alertOptions,#personalOptions) input:checked{background:#69e0ff}
+:is(#alertOptions,#personalOptions) input:before{content:"";display:block;border-radius:50%;background:white;width:15px;height:15px}
+:is(#alertOptions,#personalOptions) input:checked:before{transform:translateX(16px);background:#08273c}
+#alertStatus{color:#accee9;font:13px/1.5 "Segoe UI"}
+#patterns article{background:linear-gradient(120deg,#122f4c,#081b32);padding:15px 17px;margin-bottom:12px;border:1px solid #78cfff36;border-radius:16px}
+#patterns strong{font:600 17px "Segoe UI";color:#eafaff}
+#patterns .usual{font:500 21px "Segoe UI";color:#84e1ff}
+#patterns .alertRow+div{margin-top:9px;font:14px/1.5 "Segoe UI";color:#b2cde6}
+#alertPanel #patterns button{background:transparent;color:#93dafa;border:0;padding:5px 0;font:13px "Segoe UI"}
+.personalHint{font:14px/1.5 "Segoe UI";margin:14px 0;color:#b9d2eb}
+#personalStatus{margin-bottom:0;font-size:13px}
+#alertPanel [hidden]{display:none}
+#planButton{font:13px "Segoe UI";color:#a5efff;background:#0d3050;border-color:#4088a8;padding:5px 13px;margin:0 4px 8px}
+#planPanel{max-height:88dvh;overflow:auto;text-align:left;box-sizing:border-box;width:min(470px,94vw)}
+#planTitle{font:500 24px "Segoe UI";margin:0}
+#planBody article{margin:14px 0 0;background:#071931b0;border:1px solid #559cc550;border-radius:15px;padding:14px 16px;font:15px/1.5 "Segoe UI";overflow-wrap:anywhere}
+#planBody strong{display:block;color:#92e5ff;font-weight:600;margin-bottom:4px}
+#settingsPanel #meterRow{margin:8px 0;gap:10px}
+#meterBar{position:relative;flex:1;height:7px;border-radius:9px;background:#041125}
+#meterFill{height:100%;border-radius:9px;background:#64dcc9;width:0}
+#meterMark{position:absolute;height:15px;width:2px;top:-4px;background:white;left:56.25%}
+#meterValue{font:12px "Segoe UI";color:#b0d9f8;min-width:50px}
+#historyPanel{width:min(560px,94vw);box-sizing:border-box;max-height:90dvh;overflow:auto;text-align:left;font:15px/1.45 "Segoe UI"}
+#historyTitle{font:500 24px "Segoe UI";margin:0}
+#historyPanel button{font-size:14px;padding:8px 14px;box-shadow:none}
+#historyDone{background:#99eaff;color:#05223c}
+#historyOpt{display:flex;align-items:center;gap:10px;margin:18px 0 7px;color:#d5f6ff;cursor:pointer}
+#saveHistory{flex:none;accent-color:#8be6ff;height:17px;width:17px;margin:0}
+.historyHint,#historyCount,#historyList time{font:13px/1.55 "Segoe UI";color:#a7c5e0}
+#historyQuery{display:block;box-sizing:border-box;width:100%;background:#05162b;border:1px solid #37678a;border-radius:13px;padding:12px 15px;margin:18px 0 8px}
+#historyList{margin:10px 0 18px;max-height:43dvh;overflow:auto}
+#historyList details{padding:14px 16px;background:#091c33;border:1px solid #3a698b88;border-radius:15px;overflow-wrap:anywhere}
+#historyList details+details{margin-top:9px}
+#historyList summary{cursor:pointer;color:#edfaff}
+#historyList time{display:block;margin-top:3px}
+#historyList article{border-top:1px solid #689ac43d;margin-top:11px;padding-top:11px;white-space:pre-wrap}
+#historyList strong{display:block;color:#91e6ff;margin-bottom:6px}
+#historyList button,#historyPanel #eraseAll{color:#ffc4cd;border:0;background:transparent;padding:8px 0}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid #8ceaff;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+dialog[open],#toolsList:not([hidden]){animation:panelIn .22s cubic-bezier(.16,1,.3,1)}
+@keyframes panelIn{from{opacity:0;transform:translateY(7px) scale(.987)}to{opacity:1;transform:none}}
+#historyList details[open] article,#planBody article{animation:panelIn .22s ease-out}
+}
 </style>
 <canvas aria-hidden="true"></canvas>
 <header>
@@ -180,22 +321,111 @@ dialog[open],#toolsList:not([hidden]){animation:enter .19s ease-out}
 <button id="toolsToggle" aria-expanded="false" aria-controls="toolsList">Tools</button>
 <button id="settingsButton" aria-label="Settings" title="Settings"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button>
 <div id="toolsList" hidden>
+<button id="historyButton">Conversation history</button>
+<button id="personalButton">Personalization</button>
+<button id="alertsButton">Proactive alerts</button>
+<button id="floatButton" hidden>Floating globe</button>
 <button id="actions">Actions</button><button id="scheduleButton">Schedule</button>
 <button id="memoryButton">Memory</button><button id="web" aria-pressed="false">Web</button>
-<button id="metricsButton">Performance</button>
+<button id="visionButton">Ask about screen</button>
+<button id="routinesButton">Routines</button>
+<button id="metricsButton">System monitor</button>
 </div></div></header>
+<div id="globeBar">
+<span>NIKO</span><i></i>
+<button id="expandGlobe" aria-label="Expand NIKO" title="Expand NIKO"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg></button>
+</div>
+<div id="globeControls"><button id="globeTalk">Talk</button><button id="globeVision">Screen</button><button id="globeMute">Mute</button></div>
 <main><h1 aria-live="polite">Idle</h1><div id="orbClock" hidden role="timer" aria-live="off"><span></span><time></time></div></main>
-<section><p>Type a message or select Talk freely.</p><button id="sources" hidden>Sources</button><a id="citation" target="_blank" rel="noopener noreferrer" hidden></a><form><input aria-label="Message Niko" placeholder="Ask Niko anything…" maxlength="1000" required autocomplete="off"><button type="submit">Send</button></form><div id="hint" hidden><span id="suggestion">Say <strong>“Hey Niko”</strong> to talk hands-free.</span><button id="enableWake" hidden>Enable voice activation</button></div><button id="end" hidden>End conversation</button></section>
-<footer><span>QWEN3 · 1.7B</span><span>V 1.1.1</span></footer>
+<section><p>Type a message or select Talk freely.</p><button id="planButton" hidden></button><button id="sources" hidden>Sources</button><a id="citation" target="_blank" rel="noopener noreferrer" hidden></a><form><input aria-label="Message Niko" placeholder="Ask Niko anything…" maxlength="1000" required autocomplete="off"><button type="submit">Send</button></form><div id="hint" hidden><span id="suggestion">Say <strong>“Hey Niko”</strong> to talk hands-free.</span><button id="enableWake" hidden>Enable voice activation</button></div><button id="end" hidden>End conversation</button></section>
+<footer><span>QWEN3 · 1.7B</span><span>V 2.0.0</span></footer>
 <button id="dueAlert" hidden aria-live="assertive"></button>
+<dialog id="visionPanel" aria-labelledby="visionTitle">
+<button id="visionClose" style="float:right">Done</button>
+<h2 id="visionTitle">Ask about screen</h2>
+<div class="visionNote">Local vision &nbsp; / &nbsp; One selection at a time</div>
+<div id="visionImage"><img hidden alt="Your selected image"><span>Choose just the area you want NIKO to see.<br>Leave out passwords and personal details.</span></div>
+<div class="visionRow"><button id="visionSelect">Select area</button><button id="visionFile">Open image</button><input id="visionUpload" hidden type="file" accept="image/png,image/jpeg,image/webp"><button id="visionClear" hidden>Clear</button></div>
+<label for="visionQuestion">Ask about this image</label>
+<textarea rows="2" maxlength="500" id="visionQuestion"></textarea>
+<div class="visionRow" id="visionModes"><button>Explain error</button><button>Summarize</button><button>Explain code</button><button>Describe</button><button>Identify photo</button></div>
+<div id="visionStatus" role="status"></div>
+<div id="visionResearch" hidden>
+<label for="visionQuery">Check public sources</label>
+<div class="visionRow"><input id="visionQuery" placeholder="e.g. Artemis I liftoff" maxlength="90" autocomplete="off"><button id="visionSearch">Search web</button></div>
+<div class="visionNote">Only send public keywords. Your image stays local. Space topics also check NASA photos.</div>
+<div id="visionLinks" aria-live="polite"></div>
+</div>
+<div id="visionStudyHint" class="visionNote" hidden>Working on an assignment? Close this preview and say "Let's study" to start Study Mode.</div>
+<div class="visionRow" style="flex-wrap:wrap"><button id="visionSimplify" hidden>Explain simply</button><button id="visionAsk" disabled>Analyze</button><button id="visionSpeak" hidden>Read aloud</button></div>
+<div class="visionNote">Image analysis runs locally. Closing clears the preview.</div>
+</dialog>
+<button id="headsUp" hidden aria-live="polite"></button>
+<dialog id="historyPanel" aria-labelledby="historyTitle">
+<div class="alertRow"><h2 id="historyTitle">Conversations</h2><button id="historyDone">Done</button></div>
+<label id="historyOpt"><input id="saveHistory" type="checkbox"> Save conversations on this device</label>
+<div class="historyHint">Keeps up to 30 sessions of 40 turns each in this app profile. Includes text and voice transcripts. No audio or screenshots.</div>
+<input type="search" id="historyQuery" placeholder="Search questions and answers" aria-label="Search conversations">
+<div id="historyCount" role="status"></div>
+<div id="historyList"></div>
+<div class="alertRow"><button id="startFresh">New conversation</button><button id="eraseAll">Delete all</button></div>
+</dialog>
+<dialog id="planPanel" aria-labelledby="planTitle">
+<div class="alertRow"><h2 id="planTitle">Plan</h2><button id="planDone">Done</button></div>
+<div id="planBody"></div>
+</dialog>
+<dialog id="alertPanel" aria-labelledby="alertTitle">
+<div class="alertRow"><h2 id="alertTitle">Proactive alerts</h2><button id="alertClose">Done</button></div>
+<div id="personalView" hidden>
+<div class="personalHint">I suggest a routine after three days with similar start times. You decide when to run it.</div>
+<div id="patterns"></div>
+<div class="alertRow"><button id="personalEdit">Edit routines and playlist</button></div>
+<div id="personalOptions"></div>
+<div class="personalHint" id="personalStatus"></div>
+</div>
+<div id="alertsView">
+<div id="alertList" aria-live="polite"></div>
+<div class="alertRow"><button id="pauseAlerts">Pause for 1 hour</button><button id="clearAlerts">Dismiss all</button></div>
+<div id="alertOptions"></div>
+<small id="alertStatus">Pausing alerts keeps your timers, reminders and alarms running.</small>
+</div>
+</dialog>
+<dialog id="routinePanel" aria-labelledby="routineTitle">
+<button id="routineClose" style="float:right">Done</button>
+<h2 id="routineTitle">Routines</h2>
+<p>Run a sequence with one request.</p>
+<div id="routineList"></div>
+<div id="routineStatus" role="status"></div>
+<button id="newRoutine">New routine</button>
+<details id="playlistPanel"><summary>Workout playlist</summary>
+<label>Spotify playlist link<input id="playlistLink" autocomplete="off" placeholder="https://open.spotify.com/playlist/..."></label>
+<button id="playlistSave">Save playlist</button>
+<p>Say "Set up for workout mode" to open the playlist in Spotify.</p></details>
+<div id="routineEditor" hidden>
+<label>Name<input id="routineName" placeholder="Focus" maxlength="36" autocomplete="off"></label>
+<label>Steps<textarea id="routineSteps" rows="4" maxlength="700" placeholder="Open VS Code&#10;Set a timer for 25 minutes"></textarea></label>
+<p>One step per line, up to eight. Select a shortcut to add it.</p>
+<div id="stepChoices"></div>
+<button id="saveRoutine">Save routine</button><button id="cancelRoutine">Cancel</button>
+</div>
+</dialog>
 <dialog id="metrics" aria-labelledby="metricsTitle">
-<button id="metricsClose" style="float:right">Done</button><h2 id="metricsTitle">Performance</h2>
+<button id="metricsClose" style="float:right">Done</button><h2 id="metricsTitle">System monitor</h2>
+<div id="health">
+<div id="sensor">Reading this PC...</div>
+<div id="charts"></div>
+<div id="gpuNote"></div>
+<div id="ranking"><b>Top processes</b><button id="sortCpu" aria-pressed="true">CPU</button><button id="sortRam" aria-pressed="false">Memory</button></div>
+<div id="leaders"></div>
+<small>Grouped by executable. Shared memory may count more than once.</small>
+</div>
+<details><summary>NIKO service and reply times</summary>
 <div class="eyebrow">LOCAL SERVICE</div>
 <div class="stats"><div>CPU<strong id="cpuValue">...</strong></div><div>Memory<strong id="ramValue">...</strong></div></div>
 <div class="eyebrow">THIS SESSION</div>
 <div class="stats"><div>Last reply<strong id="lastMs">—</strong></div><div>Average<strong id="avgMs">—</strong></div></div>
 <div id="timings"></div><div id="metricCount"></div>
-<small>From Send or the last detected speech frame to playback start. Includes local and online replies. CPU and memory cover the Python service only.</small>
+<small>From Send or the last detected speech frame to playback start. Includes local and online replies. CPU and memory cover the Python service only.</small></details>
 </dialog>
 <dialog id="schedulePanel" aria-labelledby="scheduleTitle">
 <button id="scheduleDone">Done</button><h2 id="scheduleTitle">Schedule</h2>
@@ -231,6 +461,14 @@ dialog[open],#toolsList:not([hidden]){animation:enter .19s ease-out}
 <fieldset><legend>Glow color</legend><div id="colors"></div></fieldset>
 <label for="rate">Voice speed <output id="rateText" for="rate"></output></label>
 <div><input id="rate" type="range" min="80" max="120" step="5" value="100"><button id="sampleVoice">Preview</button></div>
+<fieldset id="micSettings">
+<label for="sensitivity">Microphone sensitivity <output id="sensitivityText" for="sensitivity">-35 dBFS</output></label>
+<div><input id="sensitivity" type="range" min="20" max="50" step="1" value="35" aria-describedby="micHelp" disabled></div>
+<div class="micEnds"><span>Less sensitive</span><span>More sensitive</span></div>
+<div id="meterRow"><button id="meterTest">Test mic</button><div id="meterBar"><div id="meterFill"></div><i id="meterMark"></i></div><span id="meterValue">Off</span></div>
+<small id="micHelp">Move left if breathing triggers NIKO. Move right if he misses quiet speech.</small>
+<div class="micEnds"><button id="resetSensitivity">Reset to -35 dBFS</button><span id="micSave" role="status"></span></div>
+</fieldset>
 <fieldset><legend>Enthusiasm</legend><div data-group="tone"><button>Calm</button><button>Upbeat</button><button>Energetic</button></div></fieldset>
 <fieldset><legend>Answer length</legend><div data-group="length"><button>Brief</button><button>Balanced</button><button>Detailed</button></div></fieldset>
 <small>Length applies to AI answers. Alerts and desktop confirmations stay concise.</small>
@@ -240,6 +478,6 @@ dialog[open],#toolsList:not([hidden]){animation:enter .19s ease-out}
 <script src="studio.js"></script>
 <script src="settings.js"></script>
 <script src="memory.js"></script>
-<script src="orb.js"></script>
+<script src="sessions.js"></script><script src="screen.js"></script><script src="orb.js"></script>
 <script src="schedule.js"></script>
 </html>

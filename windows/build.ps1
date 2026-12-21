@@ -11,13 +11,13 @@ if(!(Test-Path .build/webview/lib/net462/Microsoft.Web.WebView2.Core.dll)){
 }
 & $py -B windows/package.py
 if($LASTEXITCODE){throw "Staging failed"}
-& $compiler /nologo /target:winexe /optimize+ /platform:x64 /win32icon:assets\niko.ico /out:release\NIKO\NIKO.exe /reference:release\NIKO\Microsoft.Web.WebView2.Core.dll /reference:release\NIKO\Microsoft.Web.WebView2.WinForms.dll windows\Niko.cs
+& $compiler /nologo /target:winexe /optimize+ /platform:x64 /win32icon:assets\niko.ico /out:release\2.0.0\NIKO\NIKO.exe /reference:release\2.0.0\NIKO\Microsoft.Web.WebView2.Core.dll /reference:release\2.0.0\NIKO\Microsoft.Web.WebView2.WinForms.dll windows\Niko.cs
 if($LASTEXITCODE){throw "Application build failed"}
 
 
 & $py -B windows/package.py --zip
 if($LASTEXITCODE){throw "Archive failed"}
-$hash=(Get-Content release/NIKO-1.1.1-win-x64.sha256).Split(" ")[0]
+$hash=(Get-Content release/2.0.0/NIKO-2.0.0-win-x64.sha256).Split(" ")[0]
 (Get-Content windows/Setup.cs -Raw).Replace('HASH_VALUE',$hash) | Set-Content .build/Setup.cs
-& $compiler /nologo /target:winexe /optimize+ /platform:x64 /win32icon:assets\niko.ico /out:release\NIKO-Setup-1.1.1.exe /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll .build\Setup.cs
+& $compiler /nologo /target:winexe /optimize+ /platform:x64 /win32icon:assets\niko.ico /out:release\2.0.0\NIKO-Setup-2.0.exe /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll .build\Setup.cs
 if($LASTEXITCODE){throw "Setup build failed"}

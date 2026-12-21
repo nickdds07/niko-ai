@@ -23,6 +23,8 @@ class Performance(unittest.TestCase):
     def test_warmup_only_uses_fixed_prompts(self):
         with patch.object(niko,"timed_speech") as render, patch.object(niko,"speech_start"), patch("time.sleep"):
             niko.warm_voice()
-        self.assertEqual(render.call_count,6)
+        self.assertEqual(render.call_count,13)
+        render.assert_any_call("Which subject are you studying?",100,"Upbeat")
+        render.assert_any_call("I'll sample CPU, memory and graphics usage.",100,"Upbeat")
         render.assert_any_call("When should I remind you?",100,"Upbeat")
         render.assert_any_call("Opening Spotify.",100,"Upbeat")

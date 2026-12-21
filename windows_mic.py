@@ -59,7 +59,7 @@ def frames(allowed):
             mm.waveInUnprepareHeader(handle,c.byref(header),c.sizeof(header))
         mm.waveInClose(handle)
 
-def utterance(blocks,allowed,deadline):
+def utterance(blocks,allowed,deadline,threshold=lambda:-35):
     """Keep 400 ms of pre-roll, wait for speech, then 640 ms of silence."""
     import numpy as np
     chunks=deque()
@@ -68,7 +68,7 @@ def utterance(blocks,allowed,deadline):
         if deadline and time.monotonic()>deadline: return
         x=np.frombuffer(block,dtype="<i2").astype("<f4")/32768
         chunks.append(x)
-        if np.mean(x*x)>.012**2:
+        if np.mean(x*x)>=10**(threshold()/10):
             voiced+=1
             quiet=0
         else:

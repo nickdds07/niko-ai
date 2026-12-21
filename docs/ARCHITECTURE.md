@@ -4,6 +4,31 @@
 
 ![NIKO architecture](architecture.svg)
 
+## The v2 request path
+
+```mermaid
+flowchart TD
+    UI[WebView2 window] -->|Text or local PCM| P[Python loopback service]
+    Tray[Tray listener] --> P
+    P --> V[Whisper and speech detector]
+    V --> R[Request routing]
+    P -->|Typed text| R
+    R --> G[Goal planner]
+    R --> C[Context and follow-ups]
+    G -->|One-use steps| S[(SQLite schedule)]
+    G --> H[System readings]
+    C --> W[Dated public sources]
+    R --> L[Local Ollama models]
+    G --> A[Spoken result and plan]
+    C --> A
+    L --> A
+    A --> K[Kokoro and timed captions]
+    K --> UI
+    UI -->|Opt-in only| T[(Local transcript history)]
+```
+
+The diagram above the flowchart shows the original host boundaries. The workflow adds a planner with three goal families. The foreground can fetch read-only results and prepare the next audio clip while speaking. It waits for the current narration before dispatching a timer. Stop cancels the remaining steps and leaves completed actions in place.
+
 ## Process boundaries
 
 [The Windows host](../windows/Niko.cs) starts the local service, waits for readiness and navigates WebView2 to `http://127.0.0.1:8765/`. The same interface can run in a browser. A named mutex and event let another launch bring the existing desktop window forward. [The tray controller](../tray.py) runs in the service process, so closing the interface leaves timers active. Exit NIKO stops the assistant service. Ollama can continue as a separate process on port 11434.
@@ -45,6 +70,9 @@ Background input pauses during recognition and playback. Follow-up listening exp
 | Data | Location and lifetime |
 | --- | --- |
 | Conversation | Up to ten recent foreground exchanges, trimmed further for long prompts. Reload or end the conversation to clear it. |
+| Transcript history | Off by default. The app profile holds up to 30 sessions with 40 completed turns each, including text derived from foreground voice input. Search and deletion run locally. Ending a conversation clears active context. Saved history requires a separate deletion. |
+| Routine times | First successful start per routine each day for up to 28 days. Disable or clear in Personalization. |
+| Images | Screen analysis uses a selected region or file. A separate web lookup sends search terms only. |
 | Saved preferences | Browser or WebView2 local storage, scoped to the profile. Explicitly saved notes can be included in local model prompts. Avoid secrets. |
 | Schedules | Local SQLite database. The scheduler requires an awake PC and a running service. Late desktop tasks are skipped after one minute. |
 | Background setting | Local JSON file. Listening is off by default. |

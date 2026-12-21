@@ -85,7 +85,50 @@ commands.onclose = ()=>{
 const messages = []
 let weatherDay = null, pendingItem = null
 let story = null
+let turnContext=null, footballContext=null
+function contextFor(question){
+  const explicitReturn=/^(?:back to (?:football|the game|the broncos)|about the game)[, ]+/i.test(question)
+  const recent=explicitReturn?footballContext:turnContext
+  if(recent && Date.now()-recent.at<300000)return recent.value
+  return null
+}
+const planButton=document.querySelector("#planButton"),planPanel=document.querySelector("#planPanel")
+const planBody=document.querySelector("#planBody")
+function displayGoal(step){
+  if(!step.goal)return
+  const {title,rows}=step.goal
+  planButton.hidden=false
+  planButton.textContent=title+" / View plan"
+  document.querySelector("#planTitle").textContent=title
+  planBody.replaceChildren()
+  for(const [name,detail] of rows.length?rows:[["In progress",step.answer]]){
+    const card=document.createElement("article"),heading=document.createElement("strong")
+    heading.textContent=name
+    card.append(heading,document.createTextNode(detail))
+    planBody.append(card)
+  }
+  if(step.sources){
+    showResults(step.sources)
+    story={topic:step.topic,sources:step.sources,remaining:4}
+  }
+  if(step.context)turnContext={value:step.context,at:Date.now()}
+}
+planButton.onclick=()=>{
+  if(recording){recording.paused=true;if(recording.track)recording.track.enabled=false}
+  planPanel.showModal()
+}
+document.querySelector("#planDone").onclick=()=>planPanel.close()
+planPanel.onclose=()=>{
+  if(recording?.paused){
+    recording.paused=false
+    if(!input.disabled&&!recording.transcribing)resumeListening(recording)
+  }else autoWake()
+}
 function forgetConversation(){
+  conversations.fresh()
+  planBody.replaceChildren()
+  planButton.hidden=true
+  turnContext=footballContext=null
   messages.length = 0
   pendingItem = weatherDay = story = null
   showResults([])
@@ -102,6 +145,10 @@ function localRecall(question){
   if(/^(?:(?:can|could|would) you )?(?:repeat that|say that again|repeat your last answer)(?: please)?$/.test(q)){
     const last=messages.at(-1)
     return {answer:last?.content || "Which part should I repeat?",...(story || {}),replay:true}
+  }
+  if(turnContext?.value.team && contextFor(question) && /^(?:what(?:'s| is) (?:the |your )?source|where did you (?:read|find|get|see) (?:that|it)(?: from)?|how do you know)$/.test(q)){
+    const {refs,checked,value}=turnContext
+    return {answer:refs.length?"I checked "+refs.map(item=>item.name).join(" and ")+". You can open the sources below.":"I couldn't verify that from a live source.",sources:refs,checked,context:value,replay:true}
   }
   if(!story) return null
   const {sources,topic} = story
@@ -153,7 +200,7 @@ form.onsubmit = async event => {
 }
 function speechParts(answer){
   // Keep short phrases together, and split longer replies at natural pauses.
-  if(answer.length<=64) return [answer]
+  if(answer.length<=42) return [answer]
   const parts = []
   for(const {segment} of new Intl.Segmenter("en",{granularity:"sentence"}).segment(answer)){
     const last = parts.length-1
@@ -174,8 +221,51 @@ async function synthesise(text){
     return {marks,clip:await audio.decodeAudioData(await response.arrayBuffer())}
   }catch(error){return {error}}
 }
+async function narrateRoutine(step,session,turn,started=null,status=null){
+  const current=()=>turn===playbackId && session===recording
+  const advance=ticket=>post("/routines",{op:"advance",ticket}).then(r=>r.json())
+  const abandon=ticket=>post("/routines",{op:"cancel",ticket}).catch(()=>{})
+  const spoken=[]
+  let pending
+  try{
+    while(current()){
+      displayGoal(step)
+      // Overlap read-only checks with speech. Never prefetch a side effect.
+      pending=step.readOnly?advance(step.ticket).then(next=>{
+        if(current()&&next.answer)next.ready=synthesise(speechParts(next.answer)[0])
+        return next
+      }).catch(()=>null):null
+      for(const line of [...(step.result||"").split("\n"),step.answer]){
+        if(!line)continue
+        if(status)status.textContent=line
+        caption.textContent=""
+        caption.dataset.schedule=line
+        title.textContent="Thinking"
+        await playAnswer(line,session,turn,false,started,line===step.answer?step.ready:null)
+        spoken.push(line)
+        if(!current())return
+        started=null
+      }
+      if(!step.ticket)return spoken.join("\n")
+      const reply=await (pending||advance(step.ticket))
+      pending=null
+      if(!reply)throw Error("Goal unavailable")
+      step=reply
+      refreshSchedule()
+    }
+  }finally{
+    if(pending)pending.then(next=>{if(next?.ticket)abandon(next.ticket)})
+    if(step.ticket)abandon(step.ticket)
+    if(step.goal&&!current()&&!planButton.hidden)planButton.textContent=step.goal.title+" / Stopped"
+  }
+}
 async function ask(question,session,started=performance.now()){
   if(!question || (!session && button.disabled)) return
+  if(screenRequest(question)){
+    if(!session) input.value=""
+    openScreen(question)
+    return
+  }
   actionsButton.disabled = !session
   button.disabled = input.disabled = true
   updateHint()
@@ -196,12 +286,37 @@ async function ask(question,session,started=performance.now()){
     weatherDay=null
     const recall = savedCommand(question) || localRecall(question)
     const response = recall ? Response.json(recall) : await post("/chat",{
-      tone:preferences.tone,length:preferences.length,pendingItem:previousItem,saved:readMemories(),weatherDay:pendingDay,newsTopic:story?.topic,web:autoSearch.checked,messages:[...messages,user]
+      progressive:true,narrate:true,context:contextFor(question),tone:preferences.tone,length:preferences.length,pendingItem:previousItem,saved:readMemories(),weatherDay:pendingDay,newsTopic:story?.topic,web:autoSearch.checked,messages:[...messages,user]
     })
     if(session!==recording) return
     const webResult = response.headers.get("Content-Type")?.startsWith("application/json") ? await response.json() : null
-    answer = webResult ? webResult.answer : await response.text()
+    let prepared, first
+    if(response.headers.get("Content-Type")?.startsWith("application/x-ndjson")){
+      const reader=response.body.pipeThrough(new TextDecoderStream()).getReader()
+      let buffer=""
+      while(true){
+        const part=await reader.read()
+        if(turn!==playbackId || session!==recording){reader.cancel();return}
+        if(part.done)break
+        buffer+=part.value
+        const lines=buffer.split("\n")
+        buffer=lines.pop()
+        for(const line of lines){
+          const event=JSON.parse(line)
+          if(event.lead && !prepared){
+            first=speechParts(event.lead)[0]
+            prepared=synthesise(first)
+          }
+          if(event.answer)answer=event.answer
+        }
+      }
+      if(!answer)throw Error("Incomplete chat")
+      if(first!==speechParts(answer)[0])prepared=null
+    }else answer = webResult ? webResult.answer : await response.text()
     if(session!==recording) return
+    turnContext=webResult?.context?{value:webResult.context,refs:webResult.sources||[],checked:webResult.checked,at:Date.now()}:null
+    if(turnContext?.value.team)footballContext=turnContext
+    planButton.hidden=!webResult?.goal
     pendingItem=webResult?.pendingItem || null
     weatherDay=webResult?.weatherDay || null
     if(webResult?.topic && webResult.sources.length){
@@ -210,6 +325,9 @@ async function ask(question,session,started=performance.now()){
       story = null
     }
     showResults(webResult?.sources || story?.sources || [])
+    if(webResult?.checked&&webResult.sources?.length){
+      sources.textContent="Checked "+webResult.checked+" · View sources ("+webResult.sources.length+")"
+    }
     const label = response.headers.get("X-Niko-Source")
     const link = response.headers.get("X-Niko-Link")
     citation.removeAttribute("href")
@@ -217,7 +335,7 @@ async function ask(question,session,started=performance.now()){
     citation.textContent = label ? decodeURIComponent(label) : ""
     citation.hidden = !label
     if(webResult?.scheduled) refreshSchedule()
-    if(!webResult?.replay && !webResult?.scheduled && !webResult?.memory && !webResult?.clear && !webResult?.weatherDay && !webResult?.weather){
+    if(!webResult?.diagnostic && !webResult?.replay && !webResult?.scheduled && !webResult?.memory && !webResult?.clear && !webResult?.weatherDay && !webResult?.weather){
       messages.push(user,{role:"assistant",content:answer})
       if(messages.length>20) messages.splice(0,messages.length-20)
     }
@@ -227,8 +345,12 @@ async function ask(question,session,started=performance.now()){
     caption.textContent = ""
     caption.scrollTop = 0
     title.textContent = "Thinking"
-    await playAnswer(answer,session,turn,false,started)
+    if(webResult?.ticket){
+      answer=await narrateRoutine(webResult,session,turn,started)
+    }else await playAnswer(answer,session,turn,false,started,prepared)
     if(turn!==playbackId) return
+    if(!webResult?.clear&&!webResult?.memory&&!webResult?.replay)conversations.add(question,answer)
+    if(webResult?.dashboard && !metricsPanel.open) openMetrics()
     const monitor = session?.monitor
     if(monitor && !session.paused){
       session.monitor = null
@@ -237,7 +359,6 @@ async function ask(question,session,started=performance.now()){
         listenWithBuffer(session,monitor.chunks)
         return
       }
-      if(monitor.brief) return await clarify(session)
     }
     reset()
   }catch{
@@ -270,7 +391,7 @@ function listenWithBuffer(r,chunks){
   r.listening=true
   r.chunks=chunks
   r.length=chunks.reduce((total,chunk)=>total+chunk.length,0)
-  r.voiced=1600
+  r.voiced=1920
   r.quiet=0
   citation.hidden=sources.hidden=true
   clearCaptionStyle()
@@ -293,18 +414,19 @@ async function checkSpeech(r,m){
   }catch{ /* Keep playing if local detection is unavailable. */ }
   finally{m.check=null}
 }
+// Reject soft input here. The local speech detector validates sustained speech.
+
 function monitorSpeech(r,data){
   const m=r.monitor
   let power=0
   for(const x of data) power+=x*x
-  const loud=Math.sqrt(power/data.length)>.008
+  const loud=Math.sqrt(power/data.length)>=micLevel.floor
   m.chunks.push(data)
   m.size+=data.length
   m.elapsed+=data.length
   while(m.size>32000) m.size-=m.chunks.shift().length
   if(loud){m.noise+=data.length;m.quiet=0}
   else m.quiet+=data.length
-  if(m.noise>=1600) m.brief=true
   if(m.quiet>4000) m.noise=0
   if(m.noise>=4800 && m.size>16000 && !m.check && m.elapsed-(m.last||0)>=1600){
     m.last=m.elapsed
@@ -336,12 +458,12 @@ function revealWords(node,start,marks,words,full,offset,turn){
   }
   tick()
 }
-async function playAnswer(answer,session,turn,clarifying=false,started=null){
+async function playAnswer(answer,session,turn,clarifying=false,started=null,prepared=null){
     clearCaptionStyle()
     const parts = speechParts(answer)
     const full=parts.join(" ")
     let offset=0
-    let next = synthesise(parts[0])
+    let next = prepared || synthesise(parts[0])
     for(let i=0;i<parts.length;i++){
       const {clip,error,marks} = await next
       if(turn!==playbackId || session!==recording) return
@@ -588,7 +710,8 @@ async function finishTurn(r){
 
     if(/^end conversation[.!?]*$/i.test(text)){end.click();return}
     if(/^go to sleep[.!?]*$/i.test(text)){endTalk();return}
-    if(!text){await clarify(r);return}
+    if(!text){resumeListening(r);return}
+    if(text==="command:unclear"){await clarify(r);return}
     await ask(text.slice(0,1000),r,started)
   }catch{
     if(recording===r){wakeEnabled=false;endTalk("Couldn’t transcribe. Choose Talk freely to retry.")}
@@ -600,16 +723,16 @@ function hear(r,data){
   if(!r.listening) return
   let sum = 0
   for(const x of data) sum += x*x
-  const loud = Math.sqrt(sum/data.length)>.012
+  const loud = Math.sqrt(sum/data.length)>=micLevel.floor
   r.chunks.push(data)
   r.length += data.length
   if(loud){r.voiced+=data.length;r.quiet=0}
   else r.quiet+=data.length
   // Retain 400 ms before speech. End a turn after 0.8 seconds of quiet.
-  if(r.voiced<1600){
+  if(r.voiced<1920){
     if(r.quiet>3200) r.voiced=0
     while(r.length>6400) r.length-=r.chunks.shift().length
-  }else if(r.quiet>=(r.waiting?9600:12800) || r.length>=480000) finishTurn(r)
+  }else if(r.quiet>=(r.waiting?8800:10400) || r.length>=480000) finishTurn(r)
 }
 async function startTalk(waiting){
   if(muted || recording || input.disabled) return
@@ -639,7 +762,7 @@ async function startTalk(waiting){
   }
 }
 function autoWake(){
-  if(!metricsPanel.open && !settingsPanel.open && !document.querySelector("#schedulePanel").open && !memoryPanel.open && !commands.open && wakeEnabled && !document.hidden && !muted && !recording && !input.disabled) startTalk(true)
+  if(!conversations.panel.open && !planPanel.open && !document.querySelector("#alertPanel").open && !document.querySelector("#visionPanel").open && !document.querySelector("#routinePanel").open && !metricsPanel.open && !settingsPanel.open && !document.querySelector("#schedulePanel").open && !memoryPanel.open && !commands.open && wakeEnabled && !document.hidden && !muted && !recording && !input.disabled) startTalk(true)
 }
 function enableWake(value){
   wakeEnabled=value
@@ -671,3 +794,199 @@ document.addEventListener("visibilitychange",()=>{
 window.addEventListener("pagehide",()=>{reportPresence(false);endTalk()})
 updateMute()
 autoWake()
+
+
+
+
+
+
+
+
+
+
+
+// The desktop host changes the existing window without reloading the voice session.
+;(()=>{
+  const host=window.chrome?.webview
+  if(!host)return
+  const byId=id=>document.getElementById(id), root=document.body
+  const float=byId("floatButton"), smallTalk=byId("globeTalk"), smallMute=byId("globeMute")
+  let suspended=false, origin=null, lastState=""
+  const mini=()=>root.classList.contains("mini")
+  function sync(){
+    if(!mini())return
+    const active=recording&&!recording.waiting
+    root.classList.toggle("miniHint",!active&&!source&&!input.disabled&&(caption.textContent===""||caption.textContent.startsWith("Type a message")||caption.textContent.startsWith("Select Talk freely")))
+    root.dataset.globeHint=recording?.waiting?"Say Hey Niko to begin":"Drag to move. Double-click to expand."
+    smallTalk.textContent=active?"End":source?"Stop":"Talk"
+    smallTalk.disabled=!active&&!source&&talk.disabled
+    smallMute.textContent=muted?"Unmute":"Mute"
+    byId("globeVision").disabled=!!source||input.disabled
+    const state=!source&&!active&&!input.disabled&&byId("dueAlert").hidden&&byId("headsUp").hidden?"quiet":"active"
+    if(lastState!==state){host.postMessage(state);lastState=state}
+  }
+  function setView(value,notify=true){
+    if(notify)host.postMessage(value?"float":"expand")
+    root.classList.toggle("mini",value)
+    lastState=""
+    origin=null
+    sync()
+    requestAnimationFrame(resize)
+  }
+  float.hidden=false
+  float.onclick=()=>setView(true)
+  window.restoreNiko=()=>{suspended=false;setView(false,false)}
+  byId("expandGlobe").onclick=()=>setView(false)
+  smallMute.onclick=()=>{mute.click();sync()}
+  smallTalk.onclick=()=>{
+    if(recording&&!recording.waiting)end.click()
+    else if(source){source.stop();reset()}
+    else talk.click()
+    sync()
+  }
+  byId("globeVision").onclick=()=>openScreen()
+  root.addEventListener("dblclick",e=>{
+    if(mini()&&!e.target.closest("button"))setView(false)
+  })
+  root.addEventListener("pointerdown",e=>{
+    if(mini()&&e.button===0&&!e.target.closest("button"))origin=[e.screenX,e.screenY]
+  })
+  root.addEventListener("pointermove",e=>{
+    if(!origin||!mini()||!(e.buttons&1))return
+    if(Math.hypot(e.screenX-origin[0],e.screenY-origin[1])>=4){
+      origin=null
+      host.postMessage("drag")
+    }
+  })
+  root.addEventListener("pointerup",()=>origin=null)
+  new MutationObserver(()=>{
+    const open=!!document.querySelector("dialog[open]")
+    if(open&&mini()){suspended=true;setView(false)}
+    else if(!open&&suspended){suspended=false;setView(true)}
+  }).observe(root,{attributes:true,attributeFilter:["open"],subtree:true})
+  setInterval(sync,240)
+})()
+
+;(()=>{
+  const get=id=>document.getElementById(id)
+  const panel=get("alertPanel"), banner=get("headsUp"), list=get("alertList")
+  const options={learning:"Learn and suggest routine times",breaks:"Suggest a break after study timers",reminder:"Reminders within 5 minutes",timer:"Last minute of longer timers",battery:"Battery at 20% or less, unplugged",cpu:"CPU at 90% for a minute",memory:"Memory at 90% for a minute",tray:"Quiet Windows notifications"}
+  const switches={}
+  let paused=false, last="", next=null, queue=Promise.resolve()
+  function node(parent,tag,text){
+    const el=document.createElement(tag)
+    el.textContent=text
+    parent.append(el)
+    return el
+  }
+  for(const [key,name] of Object.entries(options)){
+    const box=node(node(get(["learning","breaks"].includes(key)?"personalOptions":"alertOptions"),"label",name),"input","")
+    switches[key]=box
+    box.type="checkbox"
+    box.onchange=()=>update({op:"set",key,enabled:box.checked})
+  }
+  const editRoutines=()=>{
+    next=()=>get("routinesButton").click()
+    panel.close()
+  }
+  get("personalEdit").onclick=editRoutines
+  let previousProfile=""
+  function renderProfile(state){
+    const signature=JSON.stringify([state.patterns,state.prefs.learning,state.paused])
+    if(signature===previousProfile)return
+    previousProfile=signature
+    const cards=get("patterns")
+    cards.replaceChildren()
+    for(const item of state.patterns){
+      const card=node(cards,"article","")
+      const row=node(card,"div","")
+      row.className="alertRow"
+      const name=item.mode==="study"?"Study":"Workout"
+      node(row,"strong",name)
+      node(row,"span",item.usual||(!state.prefs.learning?"Off":item.days?"Learning":"No history")).className="usual"
+      const info=node(card,"div","")
+      info.className="alertRow"
+      let evidence=item.usual?item.matches+" days near this time":item.matches+" of 3 similar days"
+      if(!item.available)evidence="Set up this routine to get suggestions."
+      else if(item.done)evidence+=". Started today."
+      node(info,"span",evidence)
+      if(item.days){
+        const clear=node(info,"button","Forget times")
+        clear.setAttribute("aria-label","Forget "+name+" times")
+        clear.onclick=()=>{
+          if(clear.textContent==="Confirm"){
+            clear.disabled=true
+            update({op:"forget",key:item.mode})
+            return
+          }
+          clear.textContent="Confirm"
+          setTimeout(()=>clear.textContent="Forget times",4000)
+        }
+      }
+    }
+    get("personalStatus").textContent=(state.prefs.learning?"":"Learning is off. ")+(state.paused?"Alerts are paused. ":"")+"Only the first start time per routine each day is kept on this PC for 28 days. Forgetting times keeps your routines and playlist."
+  }
+  function update(data={}){
+    queue=queue.then(async()=>{
+      const response=await post("/alerts",data)
+      if(!response.ok)throw Error()
+      const state=await response.json()
+      if(last===JSON.stringify(state)&&!data.op)return
+      last=JSON.stringify(state)
+      const {alerts,prefs}=state
+      renderProfile(state)
+      paused=state.paused
+      for(const key in switches)switches[key].checked=!!prefs[key]
+      get("pauseAlerts").textContent=paused?"Resume alerts":"Pause for 1 hour"
+      get("alertStatus").textContent=paused?"Paused until "+new Date(1000*prefs.until).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+". Timers and alarms still ring.":"Pausing alerts keeps your timers, reminders and alarms running."
+      banner.hidden=paused||!alerts.length
+      banner.textContent=alerts.length>1?alerts.length+" active alerts":alerts[0]?.text||""
+      get("clearAlerts").hidden=!alerts.length
+      list.textContent=alerts.length?"":"No active alerts"
+      for(const item of alerts){
+        const card=node(list,"article",item.text)
+        const row=node(card,"div","")
+        row.className="alertRow"
+        const scheduled=["timer","reminder"].includes(item.category)
+        if(item.category==="learning")node(row,"button","View routines").onclick=editRoutines
+        else if(item.category!=="battery"&&item.category!=="breaks")node(row,"button",scheduled?"View schedule":"System monitor").onclick=()=>{
+          next=scheduled?openSchedule:openMetrics
+          panel.close()
+        }
+        node(row,"button","Dismiss").onclick=()=>update({op:"dismiss",key:item.key})
+      }
+    }).catch(()=>{
+      last=previousProfile=""
+      get("personalStatus").textContent="Could not reach NIKO. Changes may not have been saved."
+      banner.hidden=true
+      get("alertStatus").textContent="Could not reach NIKO. Check your connection."
+    })
+  }
+  get("personalButton").onclick=()=>openPanel(true)
+  get("alertsButton").onclick=banner.onclick=()=>openPanel(false)
+  function openPanel(personal){
+    get("alertTitle").textContent=personal?"Personalization":"Proactive alerts"
+    get("personalView").hidden=!personal
+    get("alertsView").hidden=personal
+    if(recording){
+      recording.paused=true
+      recording.listening=false
+      if(recording.track)recording.track.enabled=false
+    }
+    panel.showModal()
+    update()
+  }
+  get("alertClose").onclick=()=>panel.close()
+  panel.onclose=()=>{
+    if(next){const open=next;next=null;open();return}
+    if(recording?.paused){
+      recording.paused=false
+      if(!input.disabled&&!recording.transcribing)resumeListening(recording)
+    }else autoWake()
+  }
+  get("pauseAlerts").onclick=()=>update({op:paused?"resume":"pause"})
+  get("clearAlerts").onclick=()=>update({op:"clear"})
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)update()})
+  setInterval(()=>{if(!document.hidden)update()},5000)
+  update()
+})()
