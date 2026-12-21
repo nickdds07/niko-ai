@@ -2,11 +2,11 @@
 
 I asked NIKO to help me study for 45 minutes. A workout reminder was due in 30. NIKO checked the schedule, made a 29-minute plan and verified the timer before telling me it was running.
 
-[**Watch the 83-second demo**](docs/media/NIKO-2.0.mp4)  /  [Architecture](docs/ARCHITECTURE.md)  /  [Measurements](docs/PERFORMANCE.md)  /  [Development journal](docs/HISTORY.md)
+[**Watch the 50-second demo**](docs/media/NIKO-2.0.mp4)  /  [Architecture](docs/ARCHITECTURE.md)  /  [Measurements](docs/PERFORMANCE.md)  /  [Development journal](docs/HISTORY.md)
 
 ![NIKO displaying the schedule, focus timer and practice question from the recorded session](docs/media/live-plan.png)
 
-The video uses synthetic commands fed into the microphone pipeline on a Windows PC. NIKO generated the responses during capture. The schedule was temporary and processing pauses were shortened. [Unedited turn timings](docs/session-2.0.json) are available separately.
+The demo pairs on-screen requests with NIKO's voice and shortens processing pauses. It uses a temporary schedule, sample routine history and a recorded CPU reading replayed through the updated voice. NIKO reads 26.7% as "twenty-six point seven percent" while keeping the number in the caption. [Original voice benchmark timings](docs/session-2.0.json) come from a separate microphone test.
 
 ## What I built
 

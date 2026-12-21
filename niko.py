@@ -103,6 +103,22 @@ from functools import lru_cache
 def speak(text):
     return timed_speech(text)[0]
 
+def spoken_decimals(text):
+    """Expand decimal readings only for speech, keeping version strings intact."""
+    small = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+    tens = "zero ten twenty thirty forty fifty sixty seventy eighty ninety".split()
+    def number(n):
+        if n < 20:
+            return small[n]
+        if n >= 100:
+            return small[n//100]+" hundred"+(" and "+number(n%100) if n%100 else "")
+        return tens[n//10]+("-"+small[n%10] if n%10 else "")
+    def expand(match):
+        sign, whole, digits, percent = match.groups()
+        fraction = " ".join(small[int(d)] for d in digits)
+        return ("minus " if sign else "")+number(int(whole))+" point "+fraction+(" percent" if percent else "")
+    return re.sub(r"(?<![\w.])(-?)([0-9]{1,3})\.([0-9]+)(%?)(?!\w|\.[0-9])", expand, text)
+
 def word_offsets(engine, line, phones, vocab):
     # Map printed words to spoken tokens, including number expansions and elisions.
     starts = [m.start() for m in re.finditer(r"\S+",phones)]
@@ -110,7 +126,7 @@ def word_offsets(engine, line, phones, vocab):
     if len(starts)==len(words):
         return starts
     from difflib import SequenceMatcher
-    isolated = engine.phonemize(words,strip=True)
+    isolated = engine.phonemize([spoken_decimals(w) for w in words],strip=True)
     reference = "".join(isolated)
     anchors = [(0,0)]
     for block in SequenceMatcher(None,reference,phones,autojunk=False).get_matching_blocks():
@@ -147,7 +163,7 @@ def timed_speech(text,rate=100,tone='Upbeat'):
     lines=[]
     for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])",text) if len(text)>220 else [text]:
         lines.extend(textwrap.wrap(sentence,220,break_long_words=False,break_on_hyphens=False))
-    for line, phones in zip(lines,engine.phonemize(lines, strip=True)):
+    for line, phones in zip(lines,engine.phonemize([spoken_decimals(line) for line in lines], strip=True)):
         offsets = word_offsets(engine,line,phones,vocab)
         replacements = [('əʊ','Q'),('aɪ','I'),('aʊ','W'),('eɪ','A'),('ɔɪ','Y'),('tʃ','ʧ'),('dʒ','ʤ')]
         def tokens(value):

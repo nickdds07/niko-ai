@@ -18,3 +18,16 @@ class CpuVoice(unittest.TestCase):
 
     def test_explanation_stays_in_chat(self):
         self.assertIsNone(desktop.run_command("Explain a CPU using a kitchen analogy."))
+
+class DecimalSpeech(unittest.TestCase):
+    def test_decimal_readings(self):
+        from niko import spoken_decimals
+        self.assertEqual(spoken_decimals("CPU usage is 26.7 percent."),
+                         "CPU usage is twenty-six point seven percent.")
+        self.assertEqual(spoken_decimals("26.7%"), "twenty-six point seven percent")
+        self.assertEqual(spoken_decimals("-0.05"), "minus zero point zero five")
+
+    def test_preserve_identifiers(self):
+        from niko import spoken_decimals
+        text = "v2.0.0 127.0.0.1 45 minutes"
+        self.assertEqual(spoken_decimals(text), text)
