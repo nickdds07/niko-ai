@@ -2,11 +2,11 @@
 
 I asked NIKO to help me study for 45 minutes. A workout reminder was due in 30. NIKO checked the schedule, made a 29-minute plan and verified the timer before telling me it was running.
 
-[**Watch the 50-second demo**](docs/media/NIKO-2.0.mp4)  /  [Architecture](docs/ARCHITECTURE.md)  /  [Measurements](docs/PERFORMANCE.md)  /  [Development journal](docs/HISTORY.md)
+[**Watch the 1:50 walkthrough**](docs/media/NIKO-2.0.mp4)  /  [Chapters](docs/WALKTHROUGH.md)  /  [Captions](docs/media/NIKO-2.0.srt)  /  [Architecture](docs/ARCHITECTURE.md)  /  [Measurements](docs/PERFORMANCE.md)  /  [Development journal](docs/HISTORY.md)
 
 ![NIKO displaying the schedule, focus timer and practice question from the recorded session](docs/media/live-plan.png)
 
-The demo pairs on-screen requests with NIKO's voice and shortens processing pauses. It uses a temporary schedule, sample routine history and a recorded CPU reading replayed through the updated voice. NIKO reads 26.7% as "twenty-six point seven percent" while keeping the number in the caption. [Original voice benchmark timings](docs/session-2.0.json) come from a separate microphone test.
+The walkthrough covers eight tasks, from enabling voice activation to finding a saved conversation. Jump to **1:12** to see how NIKO plans around a workout reminder. Gold outlines highlight the controls. Labels distinguish scripted narration from recorded app replies. The video uses sample data, synthetic microphone input and typed requests, with processing waits shortened. [Original voice benchmark timings](docs/session-2.0.json) come from a separate microphone test.
 
 ## What I built
 
